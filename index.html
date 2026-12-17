@@ -5,11 +5,44 @@ button+button{margin-top:10px} :focus-visible{outline:2px solid #5eead4;outline-
 .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
 .metrics div{background:#101923;border-radius:8px;padding:8px;min-width:0} .metrics strong{display:block;font-size:18px;overflow-wrap:anywhere}
 .hint{display:block;margin-top:8px} #install{width:auto;padding-inline:14px} [hidden]{display:none!important}
+.zoom-controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
+.zoom-controls button{width:auto;min-width:44px;margin:0;padding:7px 10px}
+.zoom-controls button:disabled{opacity:.55;cursor:default}
+.zoom-controls output{color:#d5e5ee;min-width:4ch;font-variant-numeric:tabular-nums;text-align:center}
+.drawing-window{overflow:auto;max-width:100%;border:1px solid #495d69;border-radius:10px;background:#111e29}
+.drawing-window.zoomed{max-height:min(65vh,36rem)}
+.drawing-canvas{display:block;width:100%;max-width:none;height:auto}
+.drawing-key{display:flex;flex-wrap:wrap;gap:6px 14px;color:#d5e5ee;font-size:13px;margin:8px 0 12px}
+.key-a{color:#5eead4}.key-b{color:#fbbf24}.key-j{color:#f5fdff}
+details{margin-bottom:10px} summary{padding:8px 0;cursor:pointer}
+@media print{.zoom-controls,.zoom-hint{display:none!important}.drawing-window.zoomed{max-height:none;overflow:visible}.drawing-canvas{width:100%!important}.drawing-key,.drawing-key span{color:#17252e}}
 @media(max-width:480px){main{padding:10px}section{padding:10px}.grid{gap:9px}table{font-size:13px}.metrics div{padding:6px}.metrics small{font-size:11px}}
 @media print{body,section{background:white;color:black}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}small,p,label{color:#24303a}strong{color:#065e53}button,input,select,#pwa{display:none}.metrics div{background:#e8f4f3}svg{max-height:14cm}section{break-inside:avoid} }
 
 </style><main><header>AGATIV / ELECTROCALC</header><h1>Зміщення кабельного лотка</h1><p>Два зустрічні повороти. Лоток однакового перерізу; усі розміри в мм.</p><div id="pwa"><button type="button" id="install" hidden>Встановити застосунок</button><small class="hint" id="offline" role="status">Для роботи без інтернету відкрий застосунок онлайн хоча б раз.</small></div><section><div class="grid"><label>Ширина лотка<input id="w" type="number" inputmode="decimal" step="any" min="0.01" value="100"></label><label><span id="offsetLabel">Бокове зміщення між відповідними бортами</span><input id="h" type="number" inputmode="decimal" step="any" min="0.01" value="250"></label><label>Монтажна відстань уздовж траси<input id="l" type="number" inputmode="decimal" step="any" min="0.01" value="1000"></label><label>Кут повороту, °<input id="a" type="number" inputmode="decimal" step="any" min="0.01" max="89.99" value="45"></label><label>Площина<select id="plane"><option>Горизонтальна</option><option>Вертикальна</option></select></label><label>Висота борту (для вертикальної)<input id="v" type="number" inputmode="decimal" step="any" min="0.01" value="60"></label></div><p><label>Положення зміщення між торцями: <span id="pct">50%</span><input id="p" type="range" min="0" max="100" value="50"></label></p><small>Зміщення міряй між відповідними бортами (або осями). Чистий проміжок між найближчими краями калькулятор покаже окремо. Монтажна відстань — між торцями вздовж основного напрямку.</small></section><div id="out"></div><section><small>Ідеальна геометрія гострих стиків. Припуски на нахлест, радіус згину, товщину металу й спосіб кріплення не включені. Перед різанням перевір фактичні розміри та допустимість модифікації лотка.</small></section></main><script>
 const $=id=>document.getElementById(id), f=n=>n.toLocaleString('uk-UA',{maximumFractionDigits:2});let report='';
+const ZOOM_LEVELS=[100,125,150,200,250,300,400];
+let zoomIndex=0;
+function applyZoom(next,pan){
+ const windowBox=$('drawingWindow'), drawing=$('drawingCanvas');
+ if(!windowBox||!drawing)return;
+ const oldWidth=drawing.getBoundingClientRect().width,oldHeight=drawing.getBoundingClientRect().height;
+ const centerX=(windowBox.scrollLeft+windowBox.clientWidth/2)/oldWidth;
+ const centerY=(windowBox.scrollTop+windowBox.clientHeight/2)/oldHeight;
+ zoomIndex=Math.min(ZOOM_LEVELS.length-1,Math.max(0,next));
+ const percent=ZOOM_LEVELS[zoomIndex];
+ drawing.style.width=percent+'%';
+ windowBox.classList.toggle('zoomed', zoomIndex>0);
+ $('zoomValue').value=percent+'%';
+ $('zoomOut').disabled=zoomIndex===0;
+ $('zoomIn').disabled=zoomIndex===ZOOM_LEVELS.length-1;
+ $('zoomReset').disabled=zoomIndex===0;
+ if(pan&&zoomIndex>0){
+   const {width,height}=drawing.getBoundingClientRect();
+   windowBox.scrollLeft=centerX*width-windowBox.clientWidth/2;
+   windowBox.scrollTop=centerY*height-windowBox.clientHeight/2;
+ }else if(zoomIndex===0){windowBox.scrollLeft=0;windowBox.scrollTop=0;}
+}
 function geometry(W,H,L,A,P,B){
  if(![W,H,L,A,P,B].every(Number.isFinite)||W<=0||B<=0||H<=0||L<=0||A<=0||A>=90||P<0||P>1)return null;
  const r=A*Math.PI/180,q=H/Math.tan(r),d=H/Math.sin(r),t=B*Math.tan(r/2),k=2*t,min=q+t,free=L-q;
@@ -27,14 +60,34 @@ if(!g || g.u===undefined){report=''; $('out').innerHTML='<section role="status" 
 const {q,d,t,k,free,u,z,gap}=g;
 const gapTitle=$('plane').selectedIndex?'між рівнями':'між лотками';
 const gapLabel=gap<0?'Перекриття проєкцій':'Чистий проміжок '+gapTitle;
-const wedgeScale=Math.min(206/k,91/B), half=t*wedgeScale, depth=B*wedgeScale;
-const wedge=(invert)=>{const a=invert?34+depth:34,b=invert?34:34+depth;
-return `<svg role="img" aria-label="Геометрія клина, відкриття ${f(k)} мм" viewBox="0 0 340 166"><rect x="39" y="34" width="262" height="${depth}" fill="#314858" stroke="#d5e5ee"/><path d="M${170-half} ${a} L170 ${b} L${170+half} ${a} Z" fill="#f8717188" stroke="#f87171" id="${invert?'wedge2':'wedge1'}"/><path d="M${170-half} 22 H${170+half} M${170-half} 19 V29 M${170+half} 19 V29" stroke="#5eead4"/><text x="170" y="16" fill="#5eead4" font-size="12" text-anchor="middle">${f(k)} мм</text><text x="170" y="152" fill="#d5e5ee" font-size="12" text-anchor="middle">${invert?'Другий поворот':'Перший поворот'} · ${f(A)}°</text></svg>`};
 const s=Math.min(245/(H+B),285/L),x=35,y=330,X=x+H*s,Y=y-u*s,Z=Y-q*s,T=y-L*s,b=B*s,j=t*s;
 const path=`M${x} ${y} V${Y} L${X} ${Z} V${T} H${X+b} V${Z+j} L${x+b} ${Y+j} V${y} Z`;
 const row=(name,a,b)=>`<tr><td>${name}</td><td>${f(a)}</td><td>${f(b)}</td></tr>`;
 report=`Agativ ElectroCalc\n${$('plane').value}\nЛоток ${W} мм, зміщення ${H} мм, ${gapLabel.toLowerCase()} ${f(Math.abs(gap))} мм, монтажна ${L} мм, кут ${A}°\nБорт A: ${f(u)} / ${f(d)} / ${f(z)} мм\nБорт B: ${f(u-t)} / ${f(d)} / ${f(z+t)} мм\nКлин ${f(k)} мм`;
-$('out').innerHTML=`<section><h2>Готове з’єднання</h2><div class="metrics"><div><small>${gapLabel}</small><strong id="gap">${f(Math.abs(gap))} мм</strong></div><div><small>${$('plane').selectedIndex?'Перепад висоти':'Бокове зміщення'}</small><strong id="shift">${f(H)} мм</strong></div><div><small>Монтажна відстань</small><strong id="mount">${f(L)} мм</strong></div></div><svg role="img" aria-label="Масштабне креслення зміщення з двома бортами" viewBox="0 0 360 380" xmlns="http://www.w3.org/2000/svg"><path d="${path}" fill="#314858" stroke="#d5e5ee"/><path d="M${x} ${y} V${Y} L${X} ${Z} V${T}" fill="none" stroke="#5eead4" stroke-width="2.5" id="railA"/><path id="railB" d="M${x+b} ${y} V${Y+j} L${X+b} ${Z+j} V${T}" fill="none" stroke="#fbbf24" stroke-width="2.5"/><g stroke="#8ca8ba" stroke-dasharray="3 3"><path d="M${x} ${y} H345 M${X} ${T} H345 M${x} ${Y} H310 M${X} ${Z} H310 M${x} ${y} V350 M${X} ${Z} V350"/></g><g stroke="#5eead4" fill="none"><path d="M335 ${T} V${y} M330 ${T} H340 M330 ${y} H340 M${x} 350 H${X} M${x} 345 V355 M${X} 345 V355"/></g><g fill="#d5e5ee" font-size="12" text-anchor="middle"><text x="323" y="${(T+y)/2}" transform="rotate(-90 323 ${(T+y)/2})">${f(L)} мм</text><text x="${(x+X)/2}" y="367">${f(H)} мм</text><text x="${(x+X)/2-12}" y="${(Y+Z)/2-10}" transform="rotate(${A-90} ${(x+X)/2-12} ${(Y+Z)/2-10})">${f(d)} мм</text><text x="${x-12}" y="${Y+5}">A</text><text x="${x+b+10}" y="${Y+j+5}">B</text></g></svg><small>Борт A (бірюзовий) і борт B (жовтий). Розміри кожної лінії креслення наведено нижче.</small><table aria-label="Розміри по обох бортах"><tr><th>Ділянка, мм</th><th>Борт A</th><th>Борт B</th></tr>${row('Перша пряма',u,u-t)}${row('Діагональ',d,d)}${row('Друга пряма',z,z+t)}${row('Разом',free+d,free+d)}</table></section><section><h2>Розмітка стиків</h2><p>Кут повороту: <strong>${f(A)}°</strong><br>Кут лінії різу від поперечної: <strong>${f(A/2)}°</strong><br>Зсув точок стику між бортами: <strong>${f(t)} мм</strong><br>Ширина V-клина при згинанні навколо протилежного борту: <strong>${f(k)} мм</strong></p>${wedge(false)}${wedge(true)}<small>Для другого повороту клин дзеркально. Розміри готових бортів не є координатами вирізів на незгинаній заготовці.</small><button onclick="copyReport()">Копіювати розрахунок</button><button onclick="window.print()">Друк / PDF</button></section>`;
+const vertical=$('plane').selectedIndex===1;
+const joint=(n,x1,y1,x2,y2,right)=>{
+ const endX=right?x2:x1,endY=right?y2:y1;
+ const markerX=endX+(right?17:-17);
+ return `<g id="joint${n}"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#f5fdff" stroke-width="2.1" stroke-dasharray="4 2"/>
+ <line x1="${endX}" y1="${endY}" x2="${markerX}" y2="${endY}" stroke="#f5fdff"/>
+ <circle cx="${markerX}" cy="${endY}" r="8" fill="#f5fdff"/>
+ <text x="${markerX}" y="${endY}" fill="#101923" font-weight="800" text-anchor="middle" dominant-baseline="central" font-size="11">${n}</text></g>`;
+};
+$('out').innerHTML=`<section><h2>${vertical?'Загальне креслення · вид збоку':'Загальне креслення · вид згори'}</h2><div class="metrics"><div><small>${gapLabel}</small><strong id="gap">${f(Math.abs(gap))} мм</strong></div><div><small>${vertical?'Перепад висоти':'Бокове зміщення'}</small><strong id="shift">${f(H)} мм</strong></div><div><small>Монтажна відстань</small><strong id="mount">${f(L)} мм</strong></div></div>
+<div class="zoom-controls" role="group" aria-label="Масштаб креслення"><button type="button" id="zoomOut" aria-label="Зменшити масштаб" aria-controls="drawingWindow">−</button><output id="zoomValue" aria-live="polite">100%</output><button type="button" id="zoomIn" aria-label="Збільшити масштаб" aria-controls="drawingWindow">+</button><button type="button" id="zoomReset" aria-controls="drawingWindow">Вписати</button></div>
+<div id="drawingWindow" class="drawing-window" role="region" aria-label="Прокручуване креслення" tabindex="0">
+<svg id="drawingCanvas" class="drawing-canvas" role="img" aria-label="${vertical?'Вид збоку':'Вид згори'}: обидва борти, два стики, зміщення та монтажна відстань" viewBox="0 0 360 380" xmlns="http://www.w3.org/2000/svg"><path d="${path}" fill="#314858" stroke="#d5e5ee"/><path d="M${x} ${y} V${Y} L${X} ${Z} V${T}" fill="none" stroke="#5eead4" stroke-width="2.5" id="railA"/><path id="railB" d="M${x+b} ${y} V${Y+j} L${X+b} ${Z+j} V${T}" fill="none" stroke="#fbbf24" stroke-width="2.5"/>
+<g stroke="#8ca8ba" stroke-dasharray="3 3"><path d="M${x+b} ${y} H345 M${X+b} ${T} H345 M${x} ${y} V350 M${X} ${Z} V350" opacity=".55"/></g>
+<g stroke="#8ca8ba" fill="none"><path d="M335 ${T} V${y} M330 ${T} H340 M330 ${y} H340 M${x} 350 H${X} M${x} 345 V355 M${X} 345 V355"/></g>
+<g fill="#e1edf3" font-size="13" text-anchor="middle"><text x="321" y="${(T+y)/2}" transform="rotate(-90 321 ${(T+y)/2})">${f(L)} мм</text><text x="${(x+X)/2}" y="369">${f(H)} мм</text></g>
+${joint(1,x,Y,x+b,Y+j,false)}${joint(2,X,Z,X+b,Z+j,true)}
+</svg></div>
+<small class="zoom-hint hint">Після збільшення гортай креслення пальцем у потрібний бік.</small>
+<div class="drawing-key"><span class="key-j">① Перший стик</span><span class="key-j">② Другий стик</span><span class="key-a">Борт A</span><span class="key-b">Борт B</span></div><table aria-label="Розміри по обох бортах"><tr><th>Ділянка, мм</th><th>Борт A</th><th>Борт B</th></tr>${row('Перша пряма',u,u-t)}${row('Діагональ',d,d)}${row('Друга пряма',z,z+t)}${row('Разом',free+d,free+d)}</table></section><section><details><summary>Розміри для стиків</summary><p>Кут кожного повороту: <strong>${f(A)}°</strong><br>Кут лінії різу від поперечної: <strong>${f(A/2)}°</strong><br>Зсув точок стику між бортами: <strong>${f(t)} мм</strong><br>Ширина V-клина при згинанні навколо протилежного борту: <strong>${f(k)} мм</strong></p><small>Розміри на кресленні готового лотка не є координатами вирізів на прямій заготовці.</small></details><button onclick="copyReport()">Копіювати розрахунок</button><button onclick="window.print()">Друк / PDF</button></section>`;
+$('zoomIn').addEventListener('click',()=>applyZoom(zoomIndex+1,true));
+$('zoomOut').addEventListener('click',()=>applyZoom(zoomIndex-1,true));
+$('zoomReset').addEventListener('click',()=>applyZoom(0,false));
+applyZoom(zoomIndex,false);
 }function copyReport(){if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(report).then(()=>alert('Скопійовано')).catch(()=>prompt('Скопіюй розміри',report));else prompt('Скопіюй розміри',report)}document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',calc));calc();
 let installPrompt;
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;$('install').hidden=false;});
