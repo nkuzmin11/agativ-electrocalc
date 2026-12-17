@@ -15,13 +15,15 @@ button+button{margin-top:10px} :focus-visible{outline:2px solid #5eead4;outline-
 .drawing-key{display:flex;flex-wrap:wrap;gap:6px 14px;color:#d5e5ee;font-size:13px;margin:8px 0 12px}
 .key-a{color:#5eead4}.key-b{color:#fbbf24}.key-j{color:#f5fdff}
 details{margin-bottom:10px} summary{padding:8px 0;cursor:pointer}
-.pattern-box{margin:12px 0 0;padding:0 10px 6px;border:1px solid #495d69;border-radius:10px;background:#111e29}
-.pattern-box summary{min-height:44px;padding:12px 0;font-weight:750;color:#5eead4}
-.pattern-box svg{display:block;border:1px solid #334654}
-.pattern-box p{margin:6px 0;font-size:13px}
-@media print{.pattern-box{background:white;border-color:#aaa}.pattern-box summary{color:#17252e}}
-
-@media print{.zoom-controls,.zoom-hint{display:none!important}.drawing-window.zoomed{max-height:none;overflow:visible}.drawing-canvas{width:100%!important}.drawing-key,.drawing-key span{color:#17252e}}
+ .pattern-box{scroll-margin-top:12px}
+.drawing-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pattern-link{display:inline-flex;align-items:center;min-height:44px;padding:4px 8px;color:#5eead4;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.pattern-box svg{display:block;border:1px solid #495d69}
+.pattern-box p{margin:8px 0;font-size:14px}
+.cut-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.cut-step{background:#101923;border-radius:8px;padding:8px;min-width:0;font-size:14px}
+.cut-step b{display:block;margin-bottom:4px}.cut-step span{font-variant-numeric:tabular-nums}
+@media print{.pattern-link{display:none}.cut-step{background:#e8f4f3}.cut-step b{color:#17252e}}
 @media(max-width:480px){main{padding:10px}section{padding:10px}.grid{gap:9px}table{font-size:13px}.metrics div{padding:6px}.metrics small{font-size:11px}}
 @media print{body,section{background:white;color:black}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}small,p,label{color:#24303a}strong{color:#065e53}button,input,select,#pwa{display:none}.metrics div{background:#e8f4f3}svg{max-height:14cm}section{break-inside:avoid} }
 
@@ -82,7 +84,7 @@ $('offsetLabel').textContent=$('plane').selectedIndex?'Перепад висот
 const g=geometry(W,H,L,A,P,B);
 if(!g || g.u===undefined){report=''; $('out').innerHTML='<section role="status" class="err">'+(g?'Замала монтажна відстань. Мінімум для обох бортів: '+f(g.min)+' мм.':'Введи додатні розміри та кут між 0° і 90°.')+'</section>';return;}
 const {q,d,t,k,free,u,z,gap}=g;
-const preservePattern=$('pattern')?.open??false;
+
 const gapLabel=gap<0?'Перекриття проєкцій':'Чистий проміжок';
 const s=Math.min(245/(H+B),285/L),x=35,y=330,X=x+H*s,Y=y-u*s,Z=Y-q*s,T=y-L*s,b=B*s,j=t*s;
 const path=`M${x} ${y} V${Y} L${X} ${Z} V${T} H${X+b} V${Z+j} L${x+b} ${Y+j} V${y} Z`;
@@ -97,58 +99,62 @@ const joint=(n,x1,y1,x2,y2,right)=>{
  <circle cx="${markerX}" cy="${endY}" r="8" fill="#f5fdff"/>
  <text x="${markerX}" y="${endY}" fill="#101923" font-weight="800" text-anchor="middle" dominant-baseline="central" font-size="11">${n}</text></g>`;
 };
-const straightDimension=(id,color,col,mark,edge,start,end,value)=>{
- const delta=Math.abs(end-start);
- const mid=delta>=50?(start+end)/2:mark==='first'?start-25:end+25;
- return `<g id="${id}" aria-label="${f(value)} мм" fill="${color}">
-  <path d="M${edge} ${mark==='first'?end:start} H${col+2}" stroke="${color}" opacity=".49" stroke-dasharray="3 3"/>
-  <path d="M${col} ${start} V${end} M${col-3} ${start} H${col+3} M${col-3} ${end} H${col+3}" stroke="${color}" fill="none"/>
-  <text x="${col-5}" y="${mid}" transform="rotate(-90 ${col-5} ${mid})" text-anchor="middle" font-size="12" font-weight="650">${f(value)}</text>
+const guideMeasure=(id,lo,hi,value)=>{
+ const col=314, mid=(lo+hi)/2, labelX=hi-lo<48?col-21:col-8;
+ return `<g id="${id}" aria-label="${f(value)} мм" fill="#e1edf3">
+  <line x1="${col}" x2="${col}" y1="${lo}" y2="${hi}" stroke="#d9e8ef" stroke-width="1.5"/>
+  <path d="M${col-5} ${lo} H${col+5} M${col-5} ${hi} H${col+5}" stroke="#d9e8ef"/>
+  <text x="${labelX}" y="${mid}" transform="rotate(-90 ${labelX} ${mid})" text-anchor="middle" font-size="13" font-weight="750">${f(value)} мм</text>
  </g>`;
 };
 const blankLength=u+d+z+k, hinge1=u, hinge2=u+t+d;
 report+=`\nЗаготовка: ${f(blankLength)} мм\nМітки B: ${f(hinge1-t)} / ${f(hinge1+t)} мм\nМітки A: ${f(hinge2-t)} / ${f(hinge2+t)} мм (від лівого торця, без припусків)`;
 const patternScale=Math.min(320/blankLength,76/B), xStart=(380-blankLength*patternScale)/2;
 const Xp=n=>xStart+n*patternScale, pA=86-B*patternScale/2, pB=86+B*patternScale/2;
-const pattern=`<details class="pattern-box" id="pattern"><summary>Викрійка стиків</summary>
-<svg viewBox="0 0 380 170" role="img" aria-label="Геометрична викрійка: перший клин із борту B, другий із борту A">
+const pattern=`<section class="pattern-box" id="pattern" aria-labelledby="pattern-title"><h2 id="pattern-title">Викрійка стиків</h2>
+<p>Заготовка: <strong id="blankLength">${f(blankLength)} мм</strong> · Кожен V-виріз: <strong id="notchWidth">${f(k)} мм</strong></p>
+<svg viewBox="0 0 380 155" role="img" aria-label="Пряма заготовка: перший клин із борту B, другий із борту A. Мітки від лівого торця.">
+ <defs><pattern id="cutHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#663143"/><path d="M0 0 V6" stroke="#fb7185" stroke-width="2"/></pattern></defs>
  <rect x="${xStart}" y="${pA}" width="${blankLength*patternScale}" height="${B*patternScale}" fill="#314858" stroke="#d5e5ee"/>
- <path d="M${Xp(hinge1-t)} ${pB} L${Xp(hinge1)} ${pA} L${Xp(hinge1+t)} ${pB} Z" id="notch1" fill="#111e29" stroke="#fbbf24"/>
- <path d="M${Xp(hinge2-t)} ${pA} L${Xp(hinge2)} ${pB} L${Xp(hinge2+t)} ${pA} Z" id="notch2" fill="#111e29" stroke="#5eead4"/>
- <path d="M${Xp(hinge1)} ${pB} V135 M${Xp(hinge2)} ${pA} V36" fill="none" stroke="#b9c9d4" stroke-dasharray="3 3"/>
- <g text-anchor="middle" font-size="15" font-weight="700"><text x="${Xp(hinge1)}" y="152" fill="#fbbf24">1 · B</text><text x="${Xp(hinge2)}" y="25" fill="#5eead4">2 · A</text></g>
+ <path d="M${xStart} ${pA} H${Xp(blankLength)}" stroke="#5eead4" stroke-width="2"/><path d="M${xStart} ${pB} H${Xp(blankLength)}" stroke="#fbbf24" stroke-width="2"/>
+ <path d="M${Xp(hinge1-t)} ${pB} L${Xp(hinge1)} ${pA} L${Xp(hinge1+t)} ${pB} Z" id="notch1" fill="url(#cutHatch)" stroke="#fb7185" stroke-width="1.7"/>
+ <path d="M${Xp(hinge2-t)} ${pA} L${Xp(hinge2)} ${pB} L${Xp(hinge2+t)} ${pA} Z" id="notch2" fill="url(#cutHatch)" stroke="#fb7185" stroke-width="1.7"/>
+ <path d="M${Xp(hinge1)} ${pB} V123 M${Xp(hinge2)} ${pA} V36" fill="none" stroke="#b9c9d4" stroke-dasharray="3 3"/>
+ <path d="M${xStart} ${pB} V125" stroke="#b9c9d4" stroke-dasharray="3 3"/>
+ <g text-anchor="middle" font-size="13" font-weight="700"><text x="${Xp(hinge1)}" y="142" fill="#fbbf24">1 · Борт B</text><text x="${Xp(hinge2)}" y="25" fill="#5eead4">2 · Борт A</text></g>
+ <text x="${Math.max(14,xStart-5)}" y="143" text-anchor="end" fill="#e1edf3" font-size="13">0</text>
 </svg>
-<p>Заготовка: <strong id="blankLength">${f(blankLength)} мм</strong> · Клин: <strong>${f(k)} мм</strong></p>
-<table aria-label="Мітки від лівого торця заготовки"><thead><tr><th>Від лівого торця, мм</th><th>Ліва мітка</th><th>Права мітка</th></tr></thead><tbody>
-<tr><td>1 · Борт B</td><td id="mark1Left">${f(hinge1-t)}</td><td id="mark1Right">${f(hinge1+t)}</td></tr>
-<tr><td>2 · Борт A</td><td id="mark2Left">${f(hinge2-t)}</td><td id="mark2Right">${f(hinge2+t)}</td></tr>
-</tbody></table>
-<small>Для згину навколо протилежного борту, без припусків.</small>
-</details>`;
-$('out').innerHTML=`<section><h2>${vertical?'Вид збоку':'Вид згори'}</h2><div class="metrics"><div><small>${gapLabel}</small><strong id="gap">${f(Math.abs(gap))} мм</strong></div><div><small>${vertical?'Перепад висоти':'Бокове зміщення'}</small><strong id="shift">${f(H)} мм</strong></div><div><small>Монтажна відстань</small><strong id="mount">${f(L)} мм</strong></div></div>
+<p>Виріж червоні клини. Мітки в мм від лівого торця (0):</p>
+<div class="cut-list">
+ <div class="cut-step"><b class="key-b">1 · Борт B</b><span id="mark1Left">${f(hinge1-t)}</span> – <span id="mark1Right">${f(hinge1+t)}</span></div>
+ <div class="cut-step"><b class="key-a">2 · Борт A</b><span id="mark2Left">${f(hinge2-t)}</span> – <span id="mark2Right">${f(hinge2+t)}</span></div>
+</div>
+<small>Теоретична викрійка без припусків. Перед різанням звір розміри на лотку.</small>
+</section>`;
+$('out').innerHTML=`<section><div class="drawing-head"><h2>${vertical?'Вид збоку':'Вид згори'}</h2><a href="#pattern" class="pattern-link">До викрійки ↓</a></div><div class="metrics"><div><small>${gapLabel}</small><strong id="gap">${f(Math.abs(gap))} мм</strong></div><div><small>${vertical?'Перепад висоти':'Бокове зміщення'}</small><strong id="shift">${f(H)} мм</strong></div><div><small>Монтажна відстань</small><strong id="mount">${f(L)} мм</strong></div></div>
 <div class="zoom-controls" role="group" aria-label="Масштаб креслення"><button type="button" id="zoomOut" aria-label="Зменшити масштаб" aria-controls="drawingWindow">−</button><output id="zoomValue" aria-live="polite">100%</output><button type="button" id="zoomIn" aria-label="Збільшити масштаб" aria-controls="drawingWindow">+</button><button type="button" id="zoomReset" aria-controls="drawingWindow">Вписати</button></div>
 <div id="drawingWindow" class="drawing-window" role="region" aria-label="Прокручуване креслення" tabindex="0">
-<svg id="drawingCanvas" class="drawing-canvas" role="img" aria-label="${vertical?'Вид збоку':'Вид згори'}: обидва борти, два стики, прямі відстані A і B у міліметрах, зміщення та монтажна відстань" viewBox="0 0 396 380" xmlns="http://www.w3.org/2000/svg"><path d="${path}" fill="#314858" stroke="#d5e5ee"/><path d="M${x} ${y} V${Y} L${X} ${Z} V${T}" fill="none" stroke="#5eead4" stroke-width="2.5" id="railA"/><path id="railB" d="M${x+b} ${y} V${Y+j} L${X+b} ${Z+j} V${T}" fill="none" stroke="#fbbf24" stroke-width="2.5"/>
-<g stroke="#8ca8ba" stroke-dasharray="3 3"><path d="M${x+b} ${y} H386 M${X+b} ${T} H386 M${x} ${y} V350 M${X} ${Z} V350" opacity=".55"/></g>
-<g stroke="#8ca8ba" fill="none"><path d="M378 ${T} V${y} M373 ${T} H383 M373 ${y} H383 M${x} 350 H${X} M${x} 345 V355 M${X} 345 V355"/></g>
-<g fill="#e1edf3" font-size="13" text-anchor="middle"><text x="369" y="${(T+y)/2}" transform="rotate(-90 369 ${(T+y)/2})">${f(L)} мм</text><text x="${(x+X)/2}" y="369">${f(H)} мм</text></g>
-<g font-size="12" font-weight="750" text-anchor="middle">
-  <text x="322" y="29" fill="#5eead4">A</text><text x="348" y="29" fill="#fbbf24">B</text><text x="376" y="29" fill="#d5e5ee">мм</text>
+<svg id="drawingCanvas" class="drawing-canvas" role="img" aria-label="${vertical?'Вид збоку':'Вид згори'}: обидва борти, два стики, відстані між пунктирними напрямними, зміщення та монтажна відстань" viewBox="0 0 374 380" xmlns="http://www.w3.org/2000/svg"><path d="${path}" fill="#314858" stroke="#d5e5ee"/><path d="M${x} ${y} V${Y} L${X} ${Z} V${T}" fill="none" stroke="#5eead4" stroke-width="2.5" id="railA"/><path id="railB" d="M${x+b} ${y} V${Y+j} L${X+b} ${Z+j} V${T}" fill="none" stroke="#fbbf24" stroke-width="2.5"/>
+<g stroke="#a4b8c5" stroke-dasharray="3 3" fill="none">
+ <path id="endGuideTop" d="M${X+b} ${T} H357"/><path id="endGuideBottom" d="M${x+b} ${y} H357"/>
+ <path id="jointGuideTop" d="M${X} ${Z} H322"/><path id="jointGuideBottom" d="M${x} ${Y} H322"/>
+ <path d="M${x} ${y} V350 M${X} ${Z} V350" opacity=".55"/>
 </g>
-${straightDimension('firstA','#5eead4',326,'first',x,y,Y,u)}
-${straightDimension('firstB','#fbbf24',352,'first',x+b,y,Y+j,u-t)}
-${straightDimension('secondA','#5eead4',326,'second',X,Z,T,z)}
-${straightDimension('secondB','#fbbf24',352,'second',X+b,Z+j,T,z+t)}
+<g stroke="#8ca8ba" fill="none"><path d="M352 ${T} V${y} M347 ${T} H357 M347 ${y} H357 M${x} 350 H${X} M${x} 345 V355 M${X} 345 V355"/></g>
+<g fill="#e1edf3" font-size="13" text-anchor="middle"><text x="365" y="${(T+y)/2}" transform="rotate(-90 365 ${(T+y)/2})">${f(L)} мм</text><text x="${(x+X)/2}" y="369">${f(H)} мм</text></g>
+${guideMeasure('guideSpanTop',T,Z,z)}
+${guideMeasure('guideSpanBottom',Y,y,u)}
 ${joint(1,x,Y,x+b,Y+j,false)}${joint(2,X,Z,X+b,Z+j,true)}
 </svg></div>
 <small id="zoomHint" class="zoom-hint hint" hidden>Гортай креслення пальцем.</small>
 <div class="drawing-key"><span class="key-j">1 · Перший стик</span><span class="key-j">2 · Другий стик</span><span class="key-a">Борт A</span><span class="key-b">Борт B</span></div><table aria-label="Розміри по обох бортах"><tr><th>Ділянка, мм</th><th>Борт A</th><th>Борт B</th></tr>${row('Перша пряма',u,u-t)}${row('Діагональ',d,d)}${row('Друга пряма',z,z+t)}${row('Разом',free+d,free+d)}</table>
+</section>
 ${pattern}
+<section aria-label="Дії та довідка">
 <div class="actions"><button type="button" onclick="copyReport()">Копіювати</button><button type="button" onclick="window.print()">Друк / PDF</button></div>
 <small class="cut-note">Перед різанням звір розміри на лотку. Припуски не враховано.</small>
 <details><summary>Довідка</summary><p>Зміщення міряй між відповідними бортами або осями; чистий проміжок — між найближчими краями прямих ділянок. Монтажна відстань — від торця до торця вздовж траси.</p><p>Два зустрічні повороти по <strong>${f(A)}°</strong><br>Кут різу від поперечної: <strong>${f(A/2)}°</strong><br>Зсув стику між бортами: <strong>${f(t)} мм</strong><br>Ширина V-клина: <strong>${f(k)} мм</strong></p><small>Креслення показує готовий лоток, викрійка — ідеальну геометрію різу. Радіус згину, товщину металу й кріплення не враховано.</small></details>
 </section>`;
-$('pattern').open=preservePattern;
 $('zoomIn').addEventListener('click',()=>applyZoom(zoomIndex+1,true));
 $('zoomOut').addEventListener('click',()=>applyZoom(zoomIndex-1,true));
 $('zoomReset').addEventListener('click',()=>applyZoom(0,false));
