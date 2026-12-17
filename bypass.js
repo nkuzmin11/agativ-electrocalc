@@ -42,7 +42,7 @@ const copy={
  rightEnd:['Кінець','Koniec','Конец','End'],
  shift:['Бокове зміщення','Przesunięcie boczne','Боковое смещение','Lateral offset'],
  cut:['Викрійка 4 вирізів','Szablon 4 wycięć','Выкройка 4 вырезов','Four-cut pattern'],
- marks:['Початок кожного вирізу від 0; ширину відкладай вправо.', 'Początek każdego wycięcia od 0; szerokość odmierz w prawo.', 'Начало каждого выреза от 0; ширину отложи вправо.', 'Mark each cut start from 0, then measure its width to the right.'],
+ marks:['Усі розміри між сусідніми мітками, мм. Червоним — вирізи.','Wszystkie wymiary między sąsiednimi znacznikami, mm. Czerwone — wycięcia.','Все размеры между соседними метками, мм. Красным — вырезы.','All lengths between consecutive marks, mm. Red = notches.'],
  precise:['Точні мітки початку й кінця', 'Dokładne znaczniki początku i końca', 'Точные метки начала и конца', 'Exact start and end marks'],
  cutDrawing:['Пряма заготовка з чотирма V-вирізами. Порядок від лівого торця.','Prosty odcinek z czterema wycięciami V. Kolejność od lewej krawędzi.','Прямая заготовка с четырьмя V-вырезами. Порядок от левого края.','Flat blank with four V-notches, numbered from the left end.'],
  segments:['Довжини між стиками','Długości między zagięciami','Длины между стыками','Lengths between bends']
@@ -115,20 +115,28 @@ window.calc=function(){
  const S=Math.min(344/blank,76/w), start=210-blank*S/2, xp=x=>start+x*S, ay=116-w*S/2, by=116+w*S/2;
  const upper=cuts.map((v,i)=>[v,i]).filter(([v])=>v.side==='A'), lower=cuts.map((v,i)=>[v,i]).filter(([v])=>v.side==='B');
  const notch=(v,i)=>{const edge=v.side==='A'?ay:by, tip=v.side==='A'?by:ay;return `<path id="notch${i+1}" d="M${xp(v.left)} ${edge} L${xp(v.h)} ${tip} L${xp(v.right)} ${edge} Z" fill="url(#obCutHatch)" stroke="#fb7185" stroke-width="1.5"/>`;};
- const markLabel=(v,i,group)=>{
-  const top=v.side==='A', edge=top?ay:by;
-  const lane=top?(group===0?62:28):(group===0?170:204);
-  const x=xp(v.left), color=top?'#5eead4':'#fbbf24', tx=Math.max(start+39,(x+start)/2);
-  return `<g id="patMarks${i+1}" data-left="${v.left}" data-right="${v.right}" aria-label="${i+1}, ${v.side}: ${mm(v.left)}">
-    <path d="M${start} ${edge} V${lane} M${x} ${edge} V${lane}" stroke="${color}" stroke-width="1" opacity=".55" stroke-dasharray="3 2"/>
-    <path d="M${start} ${lane} H${x} M${start} ${lane-4} v8 M${x} ${lane-4} v8" stroke="${color}" stroke-width="1.25" fill="none"/>
-    <circle cx="${x}" cy="${edge}" r="2.8" fill="${color}" stroke="#111e29"/>
-    <text x="${tx}" y="${lane-6}" text-anchor="middle" fill="${color}" stroke="#111e29" stroke-width="3" paint-order="stroke" font-size="16" font-weight="800">${i+1}: ${short(v.left)}</text>
-  </g>`;
- };
  const notches=cuts.map(notch).join('');
- const labelsOnPattern=[...upper.map(([v,i],j)=>markLabel(v,i,j)),...lower.map(([v,i],j)=>markLabel(v,i,j))].join('');
-
+ const chain=(side,entries)=>{
+  const top=side==='A', edge=top?ay:by, baseline=top?59:173, labelY=top?29:207;
+  const railColor=top?'#5eead4':'#fbbf24';
+  const boundaries=[0,...entries.flatMap(([v])=>[v.left,v.right]),blank];
+  const parts=boundaries.slice(1).map((right,i)=>{
+   const left=boundaries[i], len=Math.max(0,right-left), label=short(len), x1=xp(left),x2=xp(right), mid=(x1+x2)/2;
+   return {i,left,right,len,label,x1,x2,mid,x:mid,hw:(label.length*8.6+6)/2,color:i%2?'#fda4af':railColor};
+  });
+  // Fit labels left to right with enough room. A short dimension uses a small leader.
+  let cursor=8;
+  for(const p of parts){p.x=Math.max(p.mid,cursor+p.hw);cursor=p.x+p.hw+5;}
+  cursor=412;
+  for(const p of [...parts].reverse()){p.x=Math.min(p.x,cursor-p.hw);cursor=p.x-p.hw-5;}
+  let guides=boundaries.map(n=>`<path d="M${xp(n)} ${edge} V${baseline} m0 -4 v8" stroke="${railColor}" stroke-width="1" opacity=".65"/>`).join('');
+  return `<g id="patChain${side}">${guides}${parts.map(p=>`<g id="chain${side}${p.i}" data-mm="${p.len}" data-from="${p.left}" data-to="${p.right}" fill="${p.color}">
+    <path d="M${p.x1} ${baseline} H${p.x2}" stroke="${p.color}" stroke-width="1.7"/>
+    <path d="M${p.mid} ${baseline} L${p.x} ${labelY+(top?9:-14)}" stroke="${p.color}" opacity=".72" fill="none" stroke-width="1"/>
+    <text x="${p.x}" y="${labelY}" text-anchor="middle" font-size="16" font-weight="800" paint-order="stroke" stroke="#111e29" stroke-width="3">${p.label}</text>
+  </g>`).join('')}</g>`;
+ };
+ const labelsOnPattern=chain('A',upper)+chain('B',lower);
  const markList=cuts.map((v,i)=>`<div class="cut-step"><b class="key-${v.side.toLowerCase()}">${i+1} · ${t('Борт '+v.side)}</b><span id="obCut${i+1}" data-left="${v.left}" data-right="${v.right}">${f(v.left)} – ${f(v.right)}</span></div>`).join('');
  const lengths=points.slice(1).map((_,i)=>[A,B].map(rail=>Math.hypot(rail[i+1][0]-rail[i][0],rail[i+1][1]-rail[i][1])));
  const rows=lengths.map(([a,b],i)=>`<tr><td>${i} → ${i+1}</td><td>${f(a)}</td><td>${f(b)}</td></tr>`).join('');
@@ -177,20 +185,20 @@ window.calc=function(){
   ${segmentDims}
  </svg><div class="drawing-key"><span class="key-a">${t('Борт A')}</span><span class="key-b">${t('Борт B')}</span><span style="color:#fda4af">━ ${tr('run')}: ${mm(run)}</span></div>
  <details><summary>${tr('segments')} · ${t('мм')}</summary><table><thead><tr><th></th><th>${t('Борт A')}</th><th>${t('Борт B')}</th></tr></thead><tbody>${rows}</tbody></table></details></section>
- <section class="pattern-box" id="pattern"><h2>${tr('cut')}</h2><p>${t('Кожен V-виріз:')} <strong id="notchWidth" data-mm="${4*c}">${shortmm(4*c)}</strong></p>
+ <section class="pattern-box" id="pattern"><h2>${tr('cut')}</h2>
  <div class="zoom-controls" role="group" aria-label="${t('Масштаб викрійки')}"><button type="button" id="zoomOut" aria-label="${t('Зменшити масштаб')}">−</button><output id="zoomValue">100%</output><button type="button" id="zoomIn" aria-label="${t('Збільшити масштаб')}">+</button><button type="button" id="zoomReset">${t('Вписати')}</button></div>
  <div id="drawingWindow" class="drawing-window" role="region" aria-label="${t('Прокручувана викрійка')}" tabindex="0">
- <svg id="drawingCanvas" class="drawing-canvas" viewBox="0 0 420 246" role="img" aria-label="${tr('cutDrawing')}">
+ <svg id="drawingCanvas" class="drawing-canvas" viewBox="0 0 420 257" role="img" aria-label="${tr('cutDrawing')}">
  <defs><pattern id="obCutHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#663143"/><path d="M0 0 V6" stroke="#fb7185" stroke-width="2"/></pattern></defs>
  <rect x="${start}" y="${ay}" width="${blank*S}" height="${w*S}" fill="#314858" stroke="#d5e5ee"/><path d="M${start} ${ay} H${xp(blank)}" stroke="#5eead4"/><path d="M${start} ${by} H${xp(blank)}" stroke="#fbbf24"/>${notches}
  ${labelsOnPattern}
  <text x="${start-7}" y="${ay-5}" fill="#5eead4" font-size="14" font-weight="800" text-anchor="end">A</text>
  <text x="${start-7}" y="${by+12}" fill="#fbbf24" font-size="14" font-weight="800" text-anchor="end">B</text>
- <text x="${start-7}" y="116" fill="#eaf1f5" text-anchor="end" font-size="14">0</text>
+
  <g id="patLength" data-mm="${blank}" fill="#d9e8ef">
-  <path d="M${start} ${by} V232 M${xp(blank)} ${by} V232" stroke="#d9e8ef" opacity=".4"/>
-  <path d="M${start} 232 H${xp(blank)} M${start} 228 v8 M${xp(blank)} 228 v8" stroke="#d9e8ef"/>
-  <text x="210" y="225" text-anchor="middle" font-weight="800" stroke="#111e29" stroke-width="3" paint-order="stroke" font-size="16">${shortmm(blank)}</text>
+  <path d="M${start} ${by} V245 M${xp(blank)} ${by} V245" stroke="#d9e8ef" opacity=".4"/>
+  <path d="M${start} 245 H${xp(blank)} M${start} 241 v8 M${xp(blank)} 241 v8" stroke="#d9e8ef"/>
+  <text x="210" y="238" text-anchor="middle" font-weight="800" stroke="#111e29" stroke-width="3" paint-order="stroke" font-size="16">${shortmm(blank)}</text>
  </g></svg></div>
  <small id="zoomHint" class="hint" hidden>${t('Гортай викрійку пальцем.')}</small>
  <small>${tr('marks')}</small>
