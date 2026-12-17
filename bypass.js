@@ -70,38 +70,73 @@ window.calc=function(){
  const {w,c,run,offset,total,blank,points,A,B,cuts}=g;
  const ymin=Math.min(...A.map(v=>v[1]),...B.map(v=>v[1])), ymax=Math.max(...A.map(v=>v[1]),...B.map(v=>v[1]));
  const measuredEdge=values[3]===1?A:B;
- const scale=Math.min(384/total,156/(ymax-ymin)), X=x=>210+(x-total/2)*scale, Y=y=>114+(y-(ymin+ymax)/2)*scale;
+ const scale=Math.min(298/total,132/(ymax-ymin)), X=x=>210+(x-total/2)*scale, Y=y=>128+(y-(ymin+ymax)/2)*scale;
  const xy=([x,y])=>X(x)+','+Y(y), pairs=a=>a.map(xy).join(' ');
+ // SVG dimension lines project from the measured edge; the text always uses physical mm.
+ const dimH=(id,x1,y1,x2,y2,y,value,color='#d9e8ef',desc='')=>{
+  const mid=(x1+x2)/2, label=mm(value);
+  return `<g id="${id}" data-mm="${value}" aria-label="${desc}: ${label}" fill="${color}">
+   <path d="M${x1} ${y1} V${y} M${x2} ${y2} V${y}" stroke="${color}" opacity=".45"/>
+   <path d="M${x1} ${y} H${x2} M${x1} ${y-4} v8 M${x2} ${y-4} v8" stroke="${color}"/>
+   <text x="${mid}" y="${y-6}" text-anchor="middle" paint-order="stroke" stroke="#111e29" stroke-width="3" font-size="15" font-weight="700">${label}</text>
+  </g>`;
+ };
+ const dimV=(id,x1,y1,x2,y2,x,value,color='#d9e8ef',desc='')=>{
+  const mid=(y1+y2)/2, xt=x+(x<210?-7:15), label=mm(value);
+  return `<g id="${id}" data-mm="${value}" aria-label="${desc}: ${label}" fill="${color}">
+   <path d="M${x1} ${y1} H${x} M${x2} ${y2} H${x}" stroke="${color}" opacity=".45"/>
+   <path d="M${x} ${y1} V${y2} M${x-4} ${y1} h8 M${x-4} ${y2} h8" stroke="${color}"/>
+   <text x="${xt}" y="${mid}" transform="rotate(-90 ${xt} ${mid})" text-anchor="middle" paint-order="stroke" stroke="#111e29" stroke-width="3" font-size="15" font-weight="700">${label}</text>
+  </g>`;
+ };
  const numbers=cuts.map((_,i)=>`<line x1="${X(A[i+1][0])}" y1="${Y(A[i+1][1])}" x2="${X(B[i+1][0])}" y2="${Y(B[i+1][1])}" stroke="#eaf1f5" stroke-dasharray="3 2"/><circle cx="${X(points[i+1][0])}" cy="${Y(points[i+1][1])}" r="8" fill="#eaf1f5"/><text x="${X(points[i+1][0])}" y="${Y(points[i+1][1])}" dominant-baseline="central" text-anchor="middle" fill="#101923" font-weight="800" font-size="10">${i+1}</text>`).join('');
- const S=Math.min(378/blank,74/w), start=210-blank*S/2, xp=x=>start+x*S, ay=87-w*S/2, by=87+w*S/2;
- const notches=cuts.map((v,i)=>{
-  const top=v.side==='A', edge=top?ay:by, tip=top?by:ay, label=top?27:147;
-  return `<path id="notch${i+1}" d="M${xp(v.left)} ${edge} L${xp(v.h)} ${tip} L${xp(v.right)} ${edge} Z" fill="url(#obCutHatch)" stroke="#fb7185" stroke-width="1.5"/><path d="M${xp(v.h)} ${edge} V${label+(top?5:-14)}" stroke="#9baebb" stroke-dasharray="3 3"/><text x="${xp(v.h)}" y="${label}" text-anchor="middle" font-size="13" fill="${top?'#5eead4':'#fbbf24'}">${i+1} · ${v.side}</text>`;
- }).join('');
+ const S=Math.min(310/blank,62/w), start=210-blank*S/2, xp=x=>start+x*S, ay=128-w*S/2, by=128+w*S/2;
+ const upper=cuts.map((v,i)=>[v,i]).filter(([v])=>v.side==='A'), lower=cuts.map((v,i)=>[v,i]).filter(([v])=>v.side==='B');
+ const notch=(v,i)=>{const edge=v.side==='A'?ay:by, tip=v.side==='A'?by:ay;return `<path id="notch${i+1}" d="M${xp(v.left)} ${edge} L${xp(v.h)} ${tip} L${xp(v.right)} ${edge} Z" fill="url(#obCutHatch)" stroke="#fb7185" stroke-width="1.5"/>`;};
+ const markLabel=(v,i,group)=>{const top=v.side==='A', x=group===0?119:301, line=top?58:179, row=top?23:198, edge=top?ay:by, color=top?'#5eead4':'#fbbf24';
+  const label=`${f(v.left)} – ${f(v.right)}`;
+  return `<g id="patMarks${i+1}" data-left="${v.left}" data-right="${v.right}"><path d="M${xp(v.h)} ${edge} L${x} ${line}" stroke="${color}" opacity=".55" stroke-dasharray="3 3"/><text x="${x}" y="${row}" text-anchor="middle" font-size="14" font-weight="800" fill="${color}">${i+1} · ${v.side}</text><text x="${x}" y="${row+20}" text-anchor="middle" font-size="15" fill="#eaf1f5" ${label.length>20?'textLength="162" lengthAdjust="spacingAndGlyphs"':''}>${label}</text></g>`;
+ };
+ const notches=cuts.map(notch).join('');
+ const labelsOnPattern=[...upper.map(([v,i],j)=>markLabel(v,i,j)),...lower.map(([v,i],j)=>markLabel(v,i,j))].join('');
+ const sampleNotch=upper[0][0];
  const markList=cuts.map((v,i)=>`<div class="cut-step"><b class="key-${v.side.toLowerCase()}">${i+1} · ${t('Борт '+v.side)}</b><span id="obCut${i+1}" data-left="${v.left}" data-right="${v.right}">${f(v.left)} – ${f(v.right)}</span></div>`).join('');
- const rows=points.slice(1).map((_,i)=>{
-   const measure=rail=>Math.hypot(rail[i+1][0]-rail[i][0],rail[i+1][1]-rail[i][1]);
-   return `<tr><td>${i} → ${i+1}</td><td>${f(measure(A))}</td><td>${f(measure(B))}</td></tr>`;
+ const lengths=points.slice(1).map((_,i)=>[A,B].map(rail=>Math.hypot(rail[i+1][0]-rail[i][0],rail[i+1][1]-rail[i][1])));
+ const rows=lengths.map(([a,b],i)=>`<tr><td>${i} → ${i+1}</td><td>${f(a)}</td><td>${f(b)}</td></tr>`).join('');
+ const strip=lengths.map(([a,b],i)=>{
+  const x=101+i*67, fit=n=>f(n).length>8?'textLength="60" lengthAdjust="spacingAndGlyphs"':'';
+  return `<g text-anchor="middle" id="railDims${i}" data-rail-a="${a}" data-rail-b="${b}"><text x="${x}" y="309" font-size="14" fill="#dbe8ef">${i}→${i+1}</text><text x="${x}" y="332" fill="#5eead4" ${fit(a)}>${f(a)}</text><text x="${x}" y="354" fill="#fbbf24" ${fit(b)}>${f(b)}</text></g>`;
  }).join('');
+ const shiftFrom=measuredEdge[5], shiftTo=measuredEdge[3];
  $('out').innerHTML=`<section id="obstacleResult"><div class="drawing-head"><h2>${tr('top')}</h2><a href="#pattern" class="pattern-link">${t('До викрійки ↓')}</a></div>
  <div class="metrics"><div><small>${tr('along')}</small><strong>${mm(total)}</strong></div><div><small>${tr('shift')}</small><strong>${mm(offset)}</strong></div><div><small>${tr('run')}</small><strong>${mm(run)}</strong></div></div>
- <svg class="drawing-canvas" viewBox="0 0 420 233" role="img" aria-label="${tr('drawing')}">
+ <svg class="drawing-canvas" viewBox="0 0 420 371" role="img" aria-label="${tr('drawing')}">
   <line x1="${X(0)}" y1="${Y(0)}" x2="${X(total)}" y2="${Y(0)}" stroke="#91a9b5" stroke-dasharray="4 4"/>
   <polygon points="${pairs(A.concat([...B].reverse()))}" fill="#355164"/>
   <polyline points="${pairs(A)}" fill="none" stroke="#5eead4" stroke-width="1.6"/><polyline points="${pairs(B)}" fill="none" stroke="#fbbf24" stroke-width="1.6"/>
   <path id="measuredRun" d="M${xy(measuredEdge[2])} L${xy(measuredEdge[3])}" fill="none" stroke="#fda4af" stroke-width="3"/>
   ${numbers}<text x="${X(0)}" y="${Y(0)-w*scale/2-5}" fill="#eaf1f5" font-size="12">0 →</text><text x="${X(total)}" y="${Y(0)-w*scale/2-5}" text-anchor="end" fill="#eaf1f5" font-size="12">5</text>
-  <path d="M${X(0)} 207 H${X(total)} M${X(0)} 202 v10 M${X(total)} 202 v10" stroke="#b9c9d4"/>
-  <text x="210" y="225" text-anchor="middle" fill="#eaf1f5" font-size="13">${mm(total)}</text>
+  ${dimH('planLength',X(0),Y(B[0][1]),X(total),Y(B[5][1]),254,total,'#d9e8ef',tr('along'))}
+  ${dimV('planWidth',X(0),Y(A[0][1]),X(0),Y(B[0][1]),37,w,'#d9e8ef',tr('width'))}
+  ${dimV('planOffset',X(shiftFrom[0]),Y(shiftFrom[1]),X(shiftTo[0]),Y(shiftTo[1]),383,offset,'#5eead4',tr('shift'))}
+  ${dimH('planRun',X(measuredEdge[2][0]),Y(measuredEdge[2][1]),X(measuredEdge[3][0]),Y(measuredEdge[3][1]),values[3]===1?38:222,run,'#fda4af',tr('run'))}
+  <text id="planAngle" x="20" y="24" fill="#d9e8ef" font-size="14" font-weight="700">4 × 45°</text>
+  <rect x="10" y="282" width="400" height="81" rx="8" fill="#192b39"/>
+  <g font-size="15" font-weight="700"><text x="25" y="309" fill="#dbe8ef" font-size="12">${t('мм')}</text><text x="30" y="332" fill="#5eead4">A</text><text x="30" y="354" fill="#fbbf24">B</text>${strip}</g>
  </svg><div class="drawing-key"><span class="key-a">${t('Борт A')}</span><span class="key-b">${t('Борт B')}</span><span style="color:#fda4af">━ ${tr('run')}: ${mm(run)}</span></div>
  <details><summary>${tr('segments')} · ${t('мм')}</summary><table><thead><tr><th></th><th>${t('Борт A')}</th><th>${t('Борт B')}</th></tr></thead><tbody>${rows}</tbody></table></details></section>
  <section class="pattern-box" id="pattern"><h2>${tr('cut')}</h2><p>${t('Заготовка:')} <strong id="blankLength">${mm(blank)}</strong> · ${t('Кожен V-виріз:')} <strong id="notchWidth">${mm(4*c)}</strong></p>
  <div class="zoom-controls" role="group" aria-label="${t('Масштаб викрійки')}"><button type="button" id="zoomOut" aria-label="${t('Зменшити масштаб')}">−</button><output id="zoomValue">100%</output><button type="button" id="zoomIn" aria-label="${t('Збільшити масштаб')}">+</button><button type="button" id="zoomReset">${t('Вписати')}</button></div>
  <div id="drawingWindow" class="drawing-window" role="region" aria-label="${t('Прокручувана викрійка')}" tabindex="0">
- <svg id="drawingCanvas" class="drawing-canvas" viewBox="0 0 420 167" role="img" aria-label="${tr('cutDrawing')}">
+ <svg id="drawingCanvas" class="drawing-canvas" viewBox="0 0 420 258" role="img" aria-label="${tr('cutDrawing')}">
  <defs><pattern id="obCutHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#663143"/><path d="M0 0 V6" stroke="#fb7185" stroke-width="2"/></pattern></defs>
  <rect x="${start}" y="${ay}" width="${blank*S}" height="${w*S}" fill="#314858" stroke="#d5e5ee"/><path d="M${start} ${ay} H${xp(blank)}" stroke="#5eead4"/><path d="M${start} ${by} H${xp(blank)}" stroke="#fbbf24"/>${notches}
- <text x="${start}" y="148" fill="#eaf1f5" text-anchor="end" font-size="12">0</text></svg></div>
+ ${labelsOnPattern}
+ ${dimV('patWidth',start,ay,start,by,35,w,'#d9e8ef',tr('width'))}
+ ${dimH('patNotch',xp(sampleNotch.left),ay,xp(sampleNotch.right),ay,81,4*c,'#fda4af',t('Кожен V-виріз:'))}
+ ${dimH('patLength',start,by,xp(blank),by,246,blank,'#d9e8ef',t('Заготовка:'))}
+ <text x="${start-6}" y="${Math.min(177,by+16)}" fill="#eaf1f5" text-anchor="end" font-size="13">0</text>
+</svg></div>
  <small id="zoomHint" class="hint" hidden>${t('Гортай викрійку пальцем.')}</small>
  <p>${t('Виріж червоні клини. Мітки в мм від лівого торця (0):')}</p><div class="cut-list">${markList}</div>
  <small>${t('Теоретична викрійка без припусків. Перед різанням звір розміри на лотку.')}</small></section>`;
