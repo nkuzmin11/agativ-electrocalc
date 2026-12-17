@@ -31,7 +31,10 @@ details{margin-bottom:10px} summary{padding:8px 0;cursor:pointer}
 .brand-row select{width:auto;min-width:72px;margin:0;text-transform:uppercase;letter-spacing:normal}
 .install-row{display:grid;gap:6px;margin:0 0 12px}.install-row button{margin:0;width:fit-content;max-width:100%;text-align:left}
 .app-footer{justify-content:space-between;border-top:1px solid #334654;padding-top:10px}
-.app-footer .wgs{display:inline-flex;align-items:center;min-height:44px;color:#5eead4;font-weight:750;text-underline-offset:3px}
+.app-footer .agativ-credit{display:inline-flex;align-items:center;gap:8px;min-height:44px;white-space:nowrap;color:#e1edf3;text-decoration:none;font-size:12px;line-height:1.2}
+.app-footer .agativ-credit span{color:#b9c9d4}
+.app-footer .agativ-credit svg{display:block;width:104px;height:31px;background:none;border-radius:0}
+.app-footer .agativ-credit:hover,.app-footer .agativ-credit:focus-visible{color:#5eead4}
 @media print{.install-row,.brand-row select{display:none!important}}
 </style><main>
 <header class="brand-row"><span>AGATIV / ELECTROCALC</span><select id="language" data-a="Мова" aria-label="Мова"><option value="ru" lang="ru" aria-label="Русский">ru</option><option value="ua" lang="uk" aria-label="Українська" selected>ua</option><option value="pl" lang="pl" aria-label="Polski">pl</option><option value="en" lang="en" aria-label="English">en</option></select></header>
@@ -49,7 +52,7 @@ details{margin-bottom:10px} summary{padding:8px 0;cursor:pointer}
  </div>
 </section>
 <div id="out"></div>
-<footer id="pwa" class="app-footer"><a class="wgs" href="https://agativ-wgs.pl/">AGATIV WGS</a><small id="offline" role="status">Для офлайн-режиму відкрий онлайн.</small></footer>
+<footer id="pwa" class="app-footer"><a class="agativ-credit" href="https://agativ-wgs.pl/" aria-label="Made by AGATIV WGS"><span>Made by</span><svg xmlns="http://www.w3.org/2000/svg" width="104" height="31" aria-hidden="true" focusable="false" viewBox="0 0 748 222"><g fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><path d="M167 213v-40c0-22 8-36 19-53 11-16 17-32 15-51C197 33 168 8 131 8c-42 0-73 28-83 70L8 128h21v54c0 12 9 21 21 21h49c16 0 24-9 24-24v-62"/><path d="M123 49v37M99 201v-60c0-24-20-34-20-54v-9M146 191v-50c0-24 19-35 19-54v-9"/><circle cx="123" cy="38" r="11"/><circle cx="123" cy="102" r="11"/><circle cx="79" cy="66" r="11"/><circle cx="165" cy="66" r="11"/></g><g fill="currentColor" transform="translate(210 18)"><path fill-rule="evenodd" d="M0 158 29 0h38l29 158H64l-4-23H35l-4 23ZM40 108h16L48 56Z"/><path d="M174 0h-47q-24 0-24 24v110q0 24 24 24h60V67h-33v27h5v33h-24V32h39Z"/><path fill-rule="evenodd" transform="translate(195)" d="M0 158 29 0h38l29 158H64l-4-23H35l-4 23ZM40 108h16L48 56Z"/><path d="M291 0h83l7 31h-30v127h-32V31h-34ZM392 0h31v158h-31ZM432 0h33l17 96 17-96h33l-34 158h-32Z" transform="translate(-1)"/></g><text x="211" y="214" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="29" letter-spacing="13" fill="currentColor">WGS</text></svg></a><small id="offline" role="status">Для офлайн-режиму відкрий онлайн.</small></footer>
 </main><script>
 
 const $=id=>document.getElementById(id);
