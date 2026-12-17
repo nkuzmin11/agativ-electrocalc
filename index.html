@@ -36,6 +36,7 @@ details{margin-bottom:10px} summary{padding:8px 0;cursor:pointer}
 .app-footer .agativ-credit svg{display:block;width:104px;height:31px;background:none;border-radius:0}
 .app-footer .agativ-credit:hover,.app-footer .agativ-credit:focus-visible{color:#5eead4}
 @media print{.install-row,.brand-row select{display:none!important}}
+.tool-mode{display:flex;align-items:center;gap:8px;margin-bottom:12px}.tool-mode select{max-width:320px;min-width:0} [hidden]{display:none!important}
 </style><main>
 <header class="brand-row"><span>AGATIV / ELECTROCALC</span><select id="language" data-a="Мова" aria-label="Мова"><option value="ru" lang="ru" aria-label="Русский">ru</option><option value="ua" lang="uk" aria-label="Українська" selected>ua</option><option value="pl" lang="pl" aria-label="Polski">pl</option><option value="en" lang="en" aria-label="English">en</option></select></header>
 <h1 data-i="Калькулятор різу лотка електричного">Калькулятор різу лотка електричного</h1>
@@ -210,4 +211,4 @@ if('serviceWorker'in navigator && window.isSecureContext){
    else navigator.serviceWorker.addEventListener('controllerchange',ready,{once:true});
  }).catch(()=>{offlineState=2;updateOffline();});
 }
-</script></html>
+</script><script src="./bypass.js"></script></html>
