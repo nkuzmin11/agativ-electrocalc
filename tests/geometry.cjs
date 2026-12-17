@@ -22,6 +22,15 @@ for(const A of [1,15,30,45,75,89]) for(const P of [0,.5,1]) {
  near(2*Math.atan2(k/2,B),r);
  near(gap,H-B);
  assert.ok(Math.min(u-t,z)>-1e-9);
+ const blank=u+d+z+k, m1=u, m2=u+t+d;
+ near(m2-m1-t,d);
+ near(blank-(m2+t),z);
+ near(blank-m2,z+t);
+ near(m1-t,u-t);
+ assert.ok(m1-t>=-1e-8 && m2+t<=blank+1e-8);
+ // Rotate the cut-edge point (t, B) by the bend angle: it meets (-t, B).
+ near(t*Math.cos(r)-B*Math.sin(r),-t);
+ near(t*Math.sin(r)+B*Math.cos(r),B);
  cases++;
 }
 const sample=geometry(100,250,1000,45,.5,100);
