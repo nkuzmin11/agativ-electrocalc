@@ -132,14 +132,6 @@ const joint=(n,x1,y1,x2,y2,right)=>{
  <circle cx="${markerX}" cy="${endY}" r="8" fill="#f5fdff"/>
  <text x="${markerX}" y="${endY}" fill="#101923" font-weight="800" text-anchor="middle" dominant-baseline="central" font-size="11">${n}</text></g>`;
 };
-const guideMeasure=(id,lo,hi,value)=>{
- const col=314, mid=(lo+hi)/2, labelX=hi-lo<48?col-21:col-8;
- return `<g id="${id}" aria-label="${mm(value)}" fill="#e1edf3">
-  <line x1="${col}" x2="${col}" y1="${lo}" y2="${hi}" stroke="#d9e8ef" stroke-width="1.5"/>
-  <path d="M${col-5} ${lo} H${col+5} M${col-5} ${hi} H${col+5}" stroke="#d9e8ef"/>
-  <text x="${labelX}" y="${mid}" transform="rotate(-90 ${labelX} ${mid})" text-anchor="middle" font-size="13" font-weight="750">${mm(value)}</text>
- </g>`;
-};
 const blankLength=u+d+z+k, hinge1=u, hinge2=u+setback+d;
 const patternScale=Math.min(320/blankLength,76/B), xStart=(380-blankLength*patternScale)/2;
 const Xp=n=>xStart+n*patternScale, pA=86-B*patternScale/2, pB=86+B*patternScale/2;
@@ -212,8 +204,6 @@ $('out').innerHTML=`<section><div class="drawing-head"><h2>${vertical?t('Вид 
 </g>
 <g stroke="#8ca8ba" fill="none"><path d="M352 ${T} V${y} M347 ${T} H357 M347 ${y} H357 M${x} 350 H${X} M${x} 345 V355 M${X} 345 V355"/></g>
 <g fill="#e1edf3" font-size="13" text-anchor="middle"><text x="365" y="${(T+y)/2}" transform="rotate(-90 365 ${(T+y)/2})">${mm(L)}</text><text x="${(x+X)/2}" y="369">${mm(H)}</text></g>
-${guideMeasure('guideSpanTop',T,Z,z)}
-${guideMeasure('guideSpanBottom',Y,y,u)}
 ${railLabels(0)}${railLabels(1)}
 ${joint(1,x,Y,x+b,Y+j,false)}${joint(2,X,Z,X+b,Z+j,true)}
 </svg>
