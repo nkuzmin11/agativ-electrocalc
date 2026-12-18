@@ -45,7 +45,6 @@ const copy={
  marks:['Розміри в мм. Перфорація умовна.', 'Wymiary w mm. Perforacja schematyczna.', 'Размеры в мм. Перфорация условная.', 'Dimensions in mm. Perforation schematic.'],
  precise:['Точні мітки початку й кінця', 'Dokładne znaczniki początku i końca', 'Точные метки начала и конца', 'Exact start and end marks'],
  cutDrawing:['Пряма заготовка з чотирма V-вирізами. Порядок від лівого торця.','Prosty odcinek z czterema wycięciami V. Kolejność od lewej krawędzi.','Прямая заготовка с четырьмя V-вырезами. Порядок от левого края.','Flat blank with four V-notches, numbered from the left end.'],
- segments:['Довжини між стиками','Długości między zagięciami','Длины между стыками','Lengths between bends']
 };
 const tr=k=>copy[k][({ua:0,pl:1,ru:2,en:3})[$('language').value]??0];
 const txt=k=>tr(k)||k;
@@ -109,7 +108,6 @@ window.calc=function(){
    <text x="${xt}" y="${mid}" transform="rotate(-90 ${xt} ${mid})" text-anchor="middle" paint-order="stroke" stroke="#111e29" stroke-width="3" font-size="15" font-weight="700">${label}</text>
   </g>`;
  };
- const numbers=cuts.map((_,i)=>`<line x1="${X(A[i+1][0])}" y1="${Y(A[i+1][1])}" x2="${X(B[i+1][0])}" y2="${Y(B[i+1][1])}" stroke="#eaf1f5" stroke-dasharray="3 2"/><circle cx="${X(points[i+1][0])}" cy="${Y(points[i+1][1])}" r="8" fill="#eaf1f5"/><text x="${X(points[i+1][0])}" y="${Y(points[i+1][1])}" dominant-baseline="central" text-anchor="middle" fill="#101923" font-weight="800" font-size="10">${i+1}</text>`).join('');
  const short=n=>n.toLocaleString(LOCALES[language],{maximumFractionDigits:1});
  const shortmm=n=>short(n)+' '+t('мм');
  const S=Math.min(344/blank,76/w), start=210-blank*S/2, xp=x=>start+x*S, ay=81-w*S/2, by=81+w*S/2;
@@ -137,7 +135,7 @@ window.calc=function(){
  const labelsOnPattern=chain('A',upper)+chain('B',lower);
  const markList=cuts.map((v,i)=>`<div class="cut-step"><b class="key-${v.side.toLowerCase()}">${i+1} · ${t('Борт '+v.side)}</b><span id="obCut${i+1}" data-left="${v.left}" data-right="${v.right}">${f(v.left)} – ${f(v.right)}</span></div>`).join('');
  const lengths=points.slice(1).map((_,i)=>[A,B].map(rail=>Math.hypot(rail[i+1][0]-rail[i][0],rail[i+1][1]-rail[i][1])));
- const rows=lengths.map(([a,b],i)=>`<tr><td>${i} → ${i+1}</td><td>${f(a)}</td><td>${f(b)}</td></tr>`).join('');
+ const railTotals=[0,1].map(j=>lengths.reduce((sum,segment)=>sum+segment[j],0));
  // Put rail measurements parallel to their own segment, separated from nearby labels.
  const occupied=[];
  const segmentDims=[A,B].map((rail,j)=>rail.slice(1).map((p,i)=>{
@@ -174,15 +172,15 @@ window.calc=function(){
   <polygon points="${pairs(A.concat([...B].reverse()))}" fill="#355164"/>
   <polyline points="${pairs(A)}" fill="none" stroke="#5eead4" stroke-width="1.6"/><polyline points="${pairs(B)}" fill="none" stroke="#fbbf24" stroke-width="1.6"/>
   <path id="measuredRun" d="M${xy(measuredEdge[2])} L${xy(measuredEdge[3])}" fill="none" stroke="#fda4af" stroke-width="3"/>
-  ${numbers}<text x="${X(0)}" y="${Y(0)-w*scale/2-5}" fill="#eaf1f5" font-size="12">0 →</text><text x="${X(total)}" y="${Y(0)-w*scale/2-5}" text-anchor="end" fill="#eaf1f5" font-size="12">5</text>
   ${dimH('planLength',X(0),Y(B[0][1]),X(total),Y(B[5][1]),294,total,'#d9e8ef',tr('along'))}
   ${dimV('planWidth',X(0),Y(A[0][1]),X(0),Y(B[0][1]),31,w,'#d9e8ef',tr('width'))}
   ${dimV('planOffset',X(shiftFrom[0]),Y(shiftFrom[1]),X(shiftTo[0]),Y(shiftTo[1]),408,offset,'#5eead4',tr('shift'))}
-  ${dimH('planRun',X(measuredEdge[2][0]),Y(measuredEdge[2][1]),X(measuredEdge[3][0]),Y(measuredEdge[3][1]),values[3]===1?41:263,run,'#fda4af',tr('run'))}
   <text id="planAngle" x="20" y="24" fill="#d9e8ef" font-size="14" font-weight="700">4 × 45°</text><text x="421" y="24" text-anchor="end" fill="#d9e8ef" font-size="13">${t('мм')}</text>
   ${segmentDims}
- </svg><div class="drawing-key"><span class="key-a">${t('Борт A')}</span><span class="key-b">${t('Борт B')}</span><span style="color:#fda4af">━ ${tr('run')}: ${mm(run)}</span></div>
- <details><summary>${tr('segments')} · ${t('мм')}</summary><table><thead><tr><th></th><th>${t('Борт A')}</th><th>${t('Борт B')}</th></tr></thead><tbody>${rows}</tbody></table></details></section>
+ </svg><div class="drawing-key">
+  <span class="key-a">${t('Борт A')} · ${mm(railTotals[0])}</span>
+  <span class="key-b">${t('Борт B')} · ${mm(railTotals[1])}</span>
+ </div></section>
  <section class="pattern-box" id="pattern"><h2>${tr('cut')}</h2>
  <div class="zoom-controls" role="group" aria-label="${t('Масштаб викрійки')}"><button type="button" id="zoomOut" aria-label="${t('Зменшити масштаб')}">−</button><output id="zoomValue">100%</output><button type="button" id="zoomIn" aria-label="${t('Збільшити масштаб')}">+</button><button type="button" id="zoomReset">${t('Вписати')}</button></div>
  <div id="drawingWindow" class="drawing-window" role="region" aria-label="${t('Прокручувана викрійка')}" tabindex="0">
