@@ -40,6 +40,17 @@ details{margin-bottom:10px} summary{padding:8px 0;cursor:pointer}
 #autoAngle{width:21px;height:21px;min-height:0;accent-color:#5eead4;margin:0}
 .auto-row{grid-column:1/-1;display:flex;align-items:center;gap:9px;cursor:pointer}
 #a:read-only,#q:read-only{color:#5eead4;background:#182630}
+.editEnd{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.editEnd:focus{outline:2px solid white}
+.exactOpen,dialog button{min-height:48px;font-size:15px;width:100%;margin-top:6px}
+dialog{border:1px solid #496373;border-radius:15px;background:#192934;color:white;width:min(92vw,400px);padding:16px;box-sizing:border-box}
+dialog::backdrop{background:#03090bcc}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:8px 0}
+.choices button{padding:8px 3px;background:#10202d;color:white;border:1px solid #496373}
+.choices [aria-pressed=true],.choices [type=submit]{background:#5eead4;color:#10202d}
+dialog [role=alert]{color:#ff9fa9}
+dialog input{margin-bottom:6px;font-size:20px}
+.bottomTitle{display:block;margin:6px 0;color:#c7dce3}
 </style><main>
 <header class="brand-row"><span>AGATIV / ELECTROCALC</span><select id="language" data-a="Мова" aria-label="Мова"><option value="ru" lang="ru" aria-label="Русский">ru</option><option value="ua" lang="uk" aria-label="Українська" selected>ua</option><option value="pl" lang="pl" aria-label="Polski">pl</option><option value="en" lang="en" aria-label="English">en</option></select></header>
 <h1 data-i="Калькулятор різу лотка електричного">Калькулятор різу лотка електричного</h1>
@@ -112,6 +123,120 @@ function applyZoom(next,pan){
    windowBox.scrollTop=centerY*height-windowBox.clientHeight/2;
  }else if(zoomIndex===0){windowBox.scrollLeft=0;windowBox.scrollTop=0;}
 }
+Object.assign(DICT,{
+ 'Розмітка та різання':['Trasowanie i cięcie','Разметка и резка','Marking and cutting'],
+ 'Вигляд з боку дна корита':['Widok od spodu koryta','Вид со стороны дна лотка','Tray underside'],
+ 'Від торця 0, мм':['Od końca 0, mm','От торца 0, мм','From end 0, mm'],
+ 'Без припусків. Звірте розміри перед різанням.':['Bez naddatków. Sprawdź wymiary przed cięciem.','Без припусков. Проверьте размеры перед резкой.','No allowances. Check dimensions before cutting.'],
+ 'Точне введення':['Dokładne wymiary','Точный ввод','Exact input'],
+ 'Початок':['Początek','Начало','Start'],'Кінець':['Koniec','Конец','End'],
+ 'Скасувати':['Anuluj','Отмена','Cancel'],'Застосувати':['Zastosuj','Применить','Apply'],
+ 'Допустимо':['Zakres','Диапазон','Range'],
+ 'Перевірте значення (крок 0,01 мм)':['Sprawdź wartość (krok 0,01 mm)','Проверьте значение (шаг 0,01 мм)','Check value (step 0.01 mm)'],
+ 'Немає запасу для переміщення':['Brak miejsca na przesunięcie','Нет запаса для перемещения','No adjustment available']
+});
+function positionOf(id){
+ const slider=$(id);
+ return slider.dataset.exact===undefined?slider.value/100:Number(slider.dataset.exact);
+}
+document.addEventListener('input',e=>{
+ if(e.target.matches('#p,#bPosition'))delete e.target.dataset.exact;
+},true);
+
+// Each end is an affine function of the same free travel.
+function endControls(sliderId,values,travel){
+ const root=$('out').querySelector('section'), plan=root.querySelector('svg');
+ plan.setAttribute('role','group');
+ const pos=positionOf(sliderId), labels=sliderId==='p'
+  ? [...plan.querySelectorAll('.piece')].filter((_,i)=>i%3!==1)
+  : ['segA0','segA4','segB0','segB4'].map(id=>$(id).querySelector('text'));
+ const names=values.map((_,i)=>t('Борт '+(i<2?'A':'B'))+' · '+t(i%2?'Кінець':'Початок'));
+ const dialog=document.createElement('dialog');
+ dialog.setAttribute('aria-labelledby','editTitle');
+ dialog.innerHTML=`<form><strong id="editTitle">${t('Точне введення')}</strong>
+ <div class="choices">${names.map((n,i)=>`<button type="button" data-index="${i}">${n}<br>${mm(values[i])}</button>`).join('')}</div>
+ <label for="exactMM"></label><input type="text" id="exactMM" inputmode="decimal" autocomplete="off" aria-describedby="limits">
+ <small id="limits"></small><div role="alert"></div>
+ <div class="choices"><button type="button" id="dismiss">${t('Скасувати')}</button><button type="submit">${t('Застосувати')}</button></div></form>`;
+ root.append(dialog);
+ const field=$('exactMM'),error=dialog.querySelector('[role=alert]'),ok=dialog.querySelector('[type=submit]');
+ let active,base,min,max;
+ function select(i){
+  active=i;
+  base=Math.max(0,values[i]-travel*(i%2?1-pos:pos));
+  min=Math.ceil(base*100-1e-8)/100;
+  max=Math.floor((base+travel)*100+1e-8)/100;
+  dialog.querySelectorAll('[data-index]').forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+  dialog.querySelector('label').textContent=names[i]+', '+t('мм');
+  field.value=f(values[i]).replace(/[\s\u00a0]/g,'');
+  if(language==='en')field.value=field.value.replace(/,/g,'');
+  error.textContent='';
+  field.disabled=ok.disabled=travel<=1e-10||min>max;
+  $('limits').textContent=ok.disabled?t('Немає запасу для переміщення'):t('Допустимо')+' '+f(min)+' – '+mm(max);
+  field.focus();field.select();
+ }
+ const open=i=>{dialog.showModal();select(i)};
+ dialog.querySelectorAll('[data-index]').forEach((b,i)=>b.onclick=()=>select(i));
+ $('dismiss').onclick=()=>dialog.close();
+ dialog.querySelector('form').onsubmit=e=>{
+  e.preventDefault();
+  const raw=field.value.trim(),n=Number(raw.replace(',','.'));
+  if(ok.disabled)return;
+  if(!/^(?:\d+(?:[.,]\d{1,2})?|[.,]\d{1,2})$/.test(raw)||n<min||n>max){
+   error.textContent=t('Перевірте значення (крок 0,01 мм)');field.focus();return;
+  }
+  const fraction=(n-base)/travel;
+  const next=Math.max(0,Math.min(1,active%2?1-fraction:fraction));
+  $(sliderId).dataset.exact=String(next);
+  $(sliderId).value=String(100*next);
+  dialog.close();window.calc();
+  $('out').querySelectorAll('.editEnd')[active]?.focus({preventScroll:true});
+ };
+ labels.forEach((el,i)=>{
+  el.classList.add('editEnd');el.setAttribute('tabindex','0');el.setAttribute('role','button');
+  el.setAttribute('aria-label',names[i]+' '+mm(values[i]));
+  el.onclick=()=>open(i);
+  el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(i)}};
+ });
+ plan.addEventListener('click',e=>{
+  if(e.target.closest('.editEnd')||dialog.open)return;
+  let best=Infinity,choice;
+  labels.forEach((el,i)=>{
+   const r=el.getBoundingClientRect(),dx=Math.max(0,r.left-e.clientX,e.clientX-r.right),dy=Math.max(0,r.top-e.clientY,e.clientY-r.bottom);
+   const distance=Math.hypot(dx,dy);
+   if(distance<best&&dx<=Math.max(4,(48-r.width)/2)&&dy<=Math.max(4,(48-r.height)/2)){best=distance;choice=i}
+  });
+  if(choice!==undefined)open(choice);
+ });
+ const button=document.createElement('button');
+ button.type='button';button.className='exactOpen';button.textContent=t('Точне введення');
+ button.onclick=()=>open(0);root.append(button);
+}
+
+function bottomMarks(cuts,total,xp,top,bottom,width){
+ const origin=xp(0),end=xp(total),mid=(top+bottom)/2;
+ const text=(x,y,label,color='#fff',size=16)=>`<text x="${x}" y="${y}" fill="${color}" font-size="${size}" font-weight="800" text-anchor="middle" dominant-baseline="central">${label}</text>`;
+ const line=(d,color='#d5e5ee')=>`<path d="${d}" stroke="${color}" stroke-width="1.4" fill="none"/>`;
+ const rows=['B','A'].map((side,j)=>{
+  const edge=j?bottom:top,dir=j?1:-1,color=j?'#5eead4':'#fbbf24';
+  const marks=cuts.flatMap(v=>v.side===side?[v.left,v.right]:[v.h]).sort((a,b)=>a-b);
+  const gap=Math.min(92,(width-12)/marks.length);
+  const size=Math.min(17,(gap-4)/Math.max(...marks.map(v=>f(v).length))/.65);
+  let prev=5-gap/2;
+  return text(origin-15,mid+dir*Math.max(11,(bottom-top)/2),side,color)+marks.map((v,i)=>{
+   const x=xp(v),cx=Math.max(prev+gap,Math.min(x,width-5-gap*(marks.length-i-.5)));
+   prev=cx;
+   return line(`M${x} ${edge} L${cx} ${edge+dir*36}`,color)+
+    `<circle cx="${x}" cy="${edge}" r="4" fill="white" stroke="#111e29" stroke-width="1.4" data-rail="${side}" data-mm="${v}"/>`+
+    text(cx,edge+dir*51,f(v),color,size);
+  }).join('');
+ });
+ const y=bottom+83;
+ return line(`M${origin} ${top-20} V${bottom+20}`)+text(origin,top-30,'0')+rows.join('')+
+ line(`M${origin} ${y-6}v12 M${end} ${y-6}v12 M${origin} ${y}H${end}`)+
+ `<g id="blankLength" paint-order="stroke" stroke="#111e29" stroke-width="6">${text(width/2,y,mm(total),'#fff',18)}</g>`;
+}
+
 function geometry(W,H,L,A,P,B,run){
  if(![W,H,L,A,P,B].every(Number.isFinite)||W<=0||B<=0||H<=0||L<=0||A<=0||A>=90||P<0||P>1)return null;
  const r=A*Math.PI/180,q=run??H/Math.tan(r),d=run===undefined?H/Math.sin(r):Math.hypot(H,q),t=B*Math.tan(r/2),k=2*t,min=q+t,free=L-q;
@@ -150,8 +275,8 @@ function offsetPair(H){
 function calc(){
  // A browser may restore the old vertical selection from form history.
  if($('plane').disabled) $('plane').selectedIndex=0;
- const W=+$('w').value,H=+$('h').value,L=+$('l').value,P=+$('p').value/100,B=$('plane').selectedIndex?+$('v').value:W; 
-$('pct').textContent=Math.round(P*100)+'%';
+ const W=+$('w').value,H=+$('h').value,L=+$('l').value,P=positionOf('p'),B=$('plane').selectedIndex?+$('v').value:W;
+$('pct').textContent=f(P*100)+'%';
 $('heightLabel').hidden=$('plane').selectedIndex===0;
 $('offsetLabel').textContent=$('plane').selectedIndex?t('Перепад висоти, мм'):t('Зміщення, мм');
 const {A,Q,auto}=offsetPair(H);
@@ -186,47 +311,24 @@ function railLabels(side){
   return dimText(mx,my,angle,v,ink[side]);
  }).join('');
 }
-function blankLabels(side){
- const edge=side?pB:pA,sign=side?1:-1;
- const pieces=rails[side].slice();
- pieces.splice(side?1:2,0,k);
- let start=0;
- const ends=[0,0,0,0];
- return pieces.map((v,i)=>{
-  const mid=Xp(start+v/2),half=f(v).length*5+2;
-  start+=v;
-  const cx=Math.max(half+1,Math.min(379-half,mid));
-  const lane=ends.findIndex(end=>cx-half>=end);
-  ends[lane]=cx+half;
-  const cy=edge+sign*(14+lane*20);
-  return `<path d="M${mid} ${edge} L${cx} ${cy}" stroke="#a4b8c5"/>`+dimText(cx,cy,0,v,i===(side?1:2)?'#fb7185':ink[side]);
- }).join('');
-}
-const pattern=`<section class="pattern-box" id="pattern" aria-labelledby="pattern-title"><h2 id="pattern-title">${t('Викрійка стиків')}</h2>
-<p>${t('Заготовка:')} <strong id="blankLength">${mm(blankLength)}</strong> · ${t('Кожен V-виріз:')} <strong id="notchWidth">${mm(k)}</strong></p>
+const cuts=[{side:'B',h:hinge1,left:hinge1-setback,right:hinge1+setback},
+ {side:'A',h:hinge2,left:hinge2-setback,right:hinge2+setback}];
+const pattern=`<section class="pattern-box" id="pattern" aria-labelledby="pattern-title"><h2 id="pattern-title">${t('Розмітка та різання')}</h2>
+<small class="bottomTitle">${t('Вигляд з боку дна корита')} · ${t('Від торця 0, мм')}</small>
 <div class="zoom-controls" role="group" aria-label="${t('Масштаб викрійки')}"><button type="button" id="zoomOut" aria-label="${t('Зменшити масштаб')}" aria-controls="drawingWindow">−</button><output id="zoomValue" aria-live="polite">100%</output><button type="button" id="zoomIn" aria-label="${t('Збільшити масштаб')}" aria-controls="drawingWindow">+</button><button type="button" id="zoomReset" aria-controls="drawingWindow">${t('Вписати')}</button></div>
 <div id="drawingWindow" class="drawing-window" role="region" aria-label="${t('Прокручувана викрійка')}" tabindex="0">
-<svg id="drawingCanvas" class="drawing-canvas" viewBox="0 -34 380 264" role="img" aria-label="${t('Пряма заготовка: перший клин із борту B, другий із борту A. Мітки від лівого торця.')}">
+<svg id="drawingCanvas" class="drawing-canvas" viewBox="0 ${pA-68} 380 ${pB-pA+170}" role="img" aria-label="${t('Вигляд з боку дна корита')}">
  <defs><pattern id="cutHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#663143"/><path d="M0 0 V6" stroke="#fb7185" stroke-width="2"/></pattern><pattern id="offsetTraySlots" x="${xStart+3}" y="${pA+3}" width="19" height="13" patternUnits="userSpaceOnUse"><rect x="3" y="3" width="10" height="4" rx="2" fill="#121e29" stroke="#5b7685" stroke-width=".55"/></pattern></defs>
- <rect x="${xStart}" y="${pA}" width="${blankLength*patternScale}" height="${B*patternScale}" fill="#314858" stroke="#d5e5ee"/>
+ <g transform="translate(0 172) scale(1 -1)"><rect x="${xStart}" y="${pA}" width="${blankLength*patternScale}" height="${B*patternScale}" fill="#314858" stroke="#d5e5ee"/>
  ${vertical?'':`<rect id="offsetPerforation" x="${xStart+1}" y="${pA+1}" width="${Math.max(0,blankLength*patternScale-2)}" height="${Math.max(0,B*patternScale-2)}" fill="url(#offsetTraySlots)" aria-hidden="true"/>`}
  <path d="M${xStart} ${pA} H${Xp(blankLength)}" stroke="#5eead4" stroke-width="2"/><path d="M${xStart} ${pB} H${Xp(blankLength)}" stroke="#fbbf24" stroke-width="2"/>
  <path d="M${Xp(hinge1-setback)} ${pB} L${Xp(hinge1)} ${pA} L${Xp(hinge1+setback)} ${pB} Z" id="notch1" fill="url(#cutHatch)" stroke="#fb7185" stroke-width="1.7"/>
  <path d="M${Xp(hinge2-setback)} ${pA} L${Xp(hinge2)} ${pB} L${Xp(hinge2+setback)} ${pA} Z" id="notch2" fill="url(#cutHatch)" stroke="#fb7185" stroke-width="1.7"/>
- ${blankLabels(0)}${blankLabels(1)}
- <path d="M${xStart} 210 v10 m0 -5 H${Xp(blankLength)} m0 -5 v10" stroke="#d5e5ee" fill="none"/>
- <text x="190" y="220" text-anchor="middle" fill="#fff" stroke="#111e29" paint-order="stroke" stroke-width="5" font-weight="800">${mm(blankLength)}</text>
+ </g>${bottomMarks(cuts,blankLength,Xp,pA,pB,380)}
 </svg></div>
 <small id="zoomHint" class="zoom-hint hint" hidden>${t('Гортай викрійку пальцем.')}</small>
-<p>${t('Виріж червоні клини. Мітки в мм від лівого торця (0):')}</p>
-<div class="cut-list">
- <div class="cut-step"><b class="key-b">1 · ${t('Борт B')}</b><span id="mark1Left">${f(hinge1-setback)}</span> – <span id="mark1Right">${f(hinge1+setback)}</span></div>
- <div class="cut-step"><b class="key-a">2 · ${t('Борт A')}</b><span id="mark2Left">${f(hinge2-setback)}</span> – <span id="mark2Right">${f(hinge2+setback)}</span></div>
-</div>
-${vertical?'':`<small>${t('Перфорація умовна.')}</small><br>`}
-<small>${t('Теоретична викрійка без припусків. Перед різанням звір розміри на лотку.')}</small><details><summary>${t('Довідка')}</summary><p>${t('Зміщення міряй між відповідними бортами або осями; чистий проміжок — між найближчими краями прямих ділянок. Монтажна відстань — від торця до торця вздовж траси.')}</p><p>${t('Два зустрічні повороти по')} <strong>${f(A)}°</strong><br>${t('Кут різу від поперечної:')} <strong>${f(A/2)}°</strong><br>${t('Зсув стику між бортами:')} <strong>${mm(setback)}</strong><br>${t('Ширина V-клина:')} <strong>${mm(k)}</strong></p><small>${t('Креслення показує готовий лоток, викрійка — ідеальну геометрію різу. Радіус згину, товщину металу й кріплення не враховано.')}</small></details>
-</section>`;
-$('out').innerHTML=`<section><div class="drawing-head"><h2>${vertical?t('Вид збоку'):t('Вид згори')}</h2><a href="#pattern" class="pattern-link">${t('До викрійки ↓')}</a></div><div class="metrics"><div><small>${gapLabel}</small><strong id="gap">${mm(Math.abs(gap))}</strong></div><div><small>${vertical?t('Перепад висоти'):t('Бокове зміщення')}</small><strong id="shift">${mm(H)}</strong></div><div><small>${t('Монтажна відстань')}</small><strong id="mount">${mm(L)}</strong></div></div>
+<small>${t('Без припусків. Звірте розміри перед різанням.')}</small></section>`;
+$('out').innerHTML=`<section><div class="drawing-head"><h2>${vertical?t('Вид збоку'):t('Вид згори')}</h2><a href="#pattern" class="pattern-link">${t('Розмітка та різання')+' ↓'}</a></div><div class="metrics"><div><small>${gapLabel}</small><strong id="gap">${mm(Math.abs(gap))}</strong></div><div><small>${vertical?t('Перепад висоти'):t('Бокове зміщення')}</small><strong id="shift">${mm(H)}</strong></div><div><small>${t('Монтажна відстань')}</small><strong id="mount">${mm(L)}</strong></div></div>
 <svg class="drawing-canvas" role="img" aria-label="${vertical?t('Вид збоку'):t('Вид згори')}: ${t('обидва борти, два стики, відстані між пунктирними напрямними, зміщення та монтажна відстань')}" viewBox="0 0 374 380" xmlns="http://www.w3.org/2000/svg"><path d="${path}" fill="#314858" stroke="#d5e5ee"/><path d="M${x} ${y} V${Y} L${X} ${Z} V${T}" fill="none" stroke="#5eead4" stroke-width="2.5" id="railA"/><path id="railB" d="M${x+b} ${y} V${Y+j} L${X+b} ${Z+j} V${T}" fill="none" stroke="#fbbf24" stroke-width="2.5"/>
 <g stroke="#a4b8c5" stroke-dasharray="3 3" fill="none">
  <path id="endGuideTop" d="M${X+b} ${T} H357"/><path id="endGuideBottom" d="M${x+b} ${y} H357"/>
@@ -245,6 +347,7 @@ ${railLabels(0)}${railLabels(1)}
 </section>
 ${pattern}
 `;
+endControls('p',[u,z,u-setback,z+setback],Math.max(0,free-setback));
 $('zoomIn').addEventListener('click',()=>applyZoom(zoomIndex+1,true));
 $('zoomOut').addEventListener('click',()=>applyZoom(zoomIndex-1,true));
 $('zoomReset').addEventListener('click',()=>applyZoom(0,false));
@@ -276,4 +379,4 @@ if('serviceWorker'in navigator && window.isSecureContext){
    else navigator.serviceWorker.addEventListener('controllerchange',ready,{once:true});
  }).catch(()=>{offlineState=2;updateOffline();});
 }
-</script><script src="./bypass.js"></script></html>
+</script><script src="./bypass.js?v=140"></script></html>

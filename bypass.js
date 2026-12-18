@@ -72,14 +72,14 @@ window.calc=function(){
  if(!bypass){originalCalc();return;}
  const ids=['bw','bShift','bRun','bs','bLength'];
  const values=ids.map(id=>$(id).value.trim()===''?NaN:Number($(id).value));
- const pos=+$('bPosition').value;
- $('bPct').textContent=pos+'%';
- const g=formulas(...values,pos/100);
+ const pos=positionOf('bPosition')*100;
+ $('bPct').textContent=f(pos)+'%';
+ const g=formulas(...values,positionOf('bPosition'));
  $('bEnds').hidden=!!g.error;
  if(!g.error){
   const starts=g.leadStart-g.c, ends=g.leadEnd-g.c;
   $('bEnds').textContent=`${tr('leftEnd')}: ${mm(starts)} · ${tr('rightEnd')}: ${mm(ends)}`;
-  $('bPosition').setAttribute('aria-valuetext',`${pos}% · ${$('bEnds').textContent}`);
+  $('bPosition').setAttribute('aria-valuetext',`${f(pos)}% · ${$('bEnds').textContent}`);
  }else $('bPosition').removeAttribute('aria-valuetext');
 
  if(g.error){
@@ -108,32 +108,9 @@ window.calc=function(){
    <text x="${xt}" y="${mid}" transform="rotate(-90 ${xt} ${mid})" text-anchor="middle" paint-order="stroke" stroke="#111e29" stroke-width="3" font-size="15" font-weight="700">${label}</text>
   </g>`;
  };
- const short=n=>n.toLocaleString(LOCALES[language],{maximumFractionDigits:1});
- const shortmm=n=>short(n)+' '+t('мм');
  const S=Math.min(344/blank,76/w), start=210-blank*S/2, xp=x=>start+x*S, ay=81-w*S/2, by=81+w*S/2;
- const upper=cuts.map((v,i)=>[v,i]).filter(([v])=>v.side==='A'), lower=cuts.map((v,i)=>[v,i]).filter(([v])=>v.side==='B');
  const notch=(v,i)=>{const edge=v.side==='A'?ay:by, tip=v.side==='A'?by:ay;return `<path id="notch${i+1}" d="M${xp(v.left)} ${edge} L${xp(v.h)} ${tip} L${xp(v.right)} ${edge} Z" fill="url(#obCutHatch)" stroke="#fb7185" stroke-width="1.5"/>`;};
  const notches=cuts.map(notch).join('');
- const chain=(side,entries)=>{
-  const top=side==='A', edge=top?ay:by, labelY=top?edge-12:edge+22;
-  const railColor=top?'#5eead4':'#fbbf24';
-  const boundaries=[0,...entries.flatMap(([v])=>[v.left,v.right]),blank];
-  const parts=boundaries.slice(1).map((right,i)=>{
-   const left=boundaries[i], len=Math.max(0,right-left), label=short(len), x1=xp(left),x2=xp(right), mid=(x1+x2)/2;
-   return {i,left,right,len,label,x1,x2,mid,x:mid,hw:(label.length*8.6+6)/2,color:i%2?'#fda4af':railColor};
-  });
-  // Fit labels left to right with enough room. A short dimension uses a small leader.
-  let cursor=8;
-  for(const p of parts){p.x=Math.max(p.mid,cursor+p.hw);cursor=p.x+p.hw+5;}
-  cursor=412;
-  for(const p of [...parts].reverse()){p.x=Math.min(p.x,cursor-p.hw);cursor=p.x-p.hw-5;}
-  return `<g id="patChain${side}">${parts.map(p=>`<g id="chain${side}${p.i}" data-mm="${p.len}" data-from="${p.left}" data-to="${p.right}" fill="${p.color}">
-    ${Math.abs(p.mid-p.x)>5?`<path d="M${p.mid} ${edge} L${p.x} ${labelY+(top?4:-13)}" stroke="${p.color}" opacity=".6" fill="none" stroke-width="1"/>`:''}
-    <text x="${p.x}" y="${labelY}" text-anchor="middle" font-size="16" font-weight="800" paint-order="stroke" stroke="#111e29" stroke-width="3">${p.label}</text>
-  </g>`).join('')}</g>`;
- };
- const labelsOnPattern=chain('A',upper)+chain('B',lower);
- const markList=cuts.map((v,i)=>`<div class="cut-step"><b class="key-${v.side.toLowerCase()}">${i+1} · ${t('Борт '+v.side)}</b><span id="obCut${i+1}" data-left="${v.left}" data-right="${v.right}">${f(v.left)} – ${f(v.right)}</span></div>`).join('');
  const lengths=points.slice(1).map((_,i)=>[A,B].map(rail=>Math.hypot(rail[i+1][0]-rail[i][0],rail[i+1][1]-rail[i][1])));
  const railTotals=[0,1].map(j=>lengths.reduce((sum,segment)=>sum+segment[j],0));
  // Put rail measurements parallel to their own segment, separated from nearby labels.
@@ -165,7 +142,7 @@ window.calc=function(){
   </g>`;
  }).join('')).join('');
  const shiftFrom=measuredEdge[5], shiftTo=measuredEdge[3];
- $('out').innerHTML=`<section id="obstacleResult"><div class="drawing-head"><h2>${tr('top')}</h2><a href="#pattern" class="pattern-link">${t('До викрійки ↓')}</a></div>
+ $('out').innerHTML=`<section id="obstacleResult"><div class="drawing-head"><h2>${tr('top')}</h2><a href="#pattern" class="pattern-link">${t('Розмітка та різання')+' ↓'}</a></div>
  <div class="metrics"><div><small>${tr('along')}</small><strong>${mm(total)}</strong></div><div><small>${tr('shift')}</small><strong>${mm(offset)}</strong></div><div><small>${tr('run')}</small><strong>${mm(run)}</strong></div></div>
  <svg class="drawing-canvas" viewBox="0 0 440 309" role="img" aria-label="${tr('drawing')}">
   <line x1="${X(0)}" y1="${Y(0)}" x2="${X(total)}" y2="${Y(0)}" stroke="#91a9b5" stroke-dasharray="4 4"/>
@@ -181,29 +158,23 @@ window.calc=function(){
   <span class="key-a">${t('Борт A')} · ${mm(railTotals[0])}</span>
   <span class="key-b">${t('Борт B')} · ${mm(railTotals[1])}</span>
  </div></section>
- <section class="pattern-box" id="pattern"><h2>${tr('cut')}</h2>
- <div class="zoom-controls" role="group" aria-label="${t('Масштаб викрійки')}"><button type="button" id="zoomOut" aria-label="${t('Зменшити масштаб')}">−</button><output id="zoomValue">100%</output><button type="button" id="zoomIn" aria-label="${t('Збільшити масштаб')}">+</button><button type="button" id="zoomReset">${t('Вписати')}</button></div>
+ <section class="pattern-box" id="pattern"><h2>${t('Розмітка та різання')}</h2>
+<small class="bottomTitle">${t('Вигляд з боку дна корита')} · ${t('Від торця 0, мм')}</small>
+<div class="zoom-controls" role="group" aria-label="${t('Масштаб викрійки')}"><button type="button" id="zoomOut" aria-label="${t('Зменшити масштаб')}">−</button><output id="zoomValue">100%</output><button type="button" id="zoomIn" aria-label="${t('Збільшити масштаб')}">+</button><button type="button" id="zoomReset">${t('Вписати')}</button></div>
  <div id="drawingWindow" class="drawing-window" role="region" aria-label="${t('Прокручувана викрійка')}" tabindex="0">
- <svg id="drawingCanvas" class="drawing-canvas" viewBox="0 0 420 180" role="img" aria-label="${tr('cutDrawing')}">
+ <svg id="drawingCanvas" class="drawing-canvas" viewBox="0 ${ay-68} 420 ${by-ay+170}" role="img" aria-label="${t('Вигляд з боку дна корита')}">
  <defs><pattern id="obCutHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#663143"/><path d="M0 0 V6" stroke="#fb7185" stroke-width="2"/></pattern>
  <pattern id="traySlots" x="${start+3}" y="${ay+3}" width="19" height="13" patternUnits="userSpaceOnUse">
   <rect x="3" y="3" width="10" height="4" rx="2" fill="#121e29" stroke="#5b7685" stroke-width=".55"/>
  </pattern>
  </defs>
- <rect x="${start}" y="${ay}" width="${blank*S}" height="${w*S}" fill="#314858" stroke="#d5e5ee"/>
+ <g transform="translate(0 162) scale(1 -1)"><rect x="${start}" y="${ay}" width="${blank*S}" height="${w*S}" fill="#314858" stroke="#d5e5ee"/>
  <rect id="perforatedTray" x="${start+1}" y="${ay+1}" width="${Math.max(0,blank*S-2)}" height="${Math.max(0,w*S-2)}" fill="url(#traySlots)" aria-hidden="true"/>
  <path d="M${start} ${ay} H${xp(blank)}" stroke="#5eead4"/><path d="M${start} ${by} H${xp(blank)}" stroke="#fbbf24"/>${notches}
- ${labelsOnPattern}
- <text x="${start-7}" y="${ay+9}" fill="#5eead4" font-size="14" font-weight="800" text-anchor="end">A</text>
- <text x="${start-7}" y="${by-2}" fill="#fbbf24" font-size="14" font-weight="800" text-anchor="end">B</text>
-
- <g id="patLength" data-mm="${blank}" fill="#d9e8ef">
-  <text x="210" y="169" text-anchor="middle" font-weight="800" font-size="17">L = ${shortmm(blank)}</text>
- </g></svg></div>
+ </g>${bottomMarks(cuts,blank,xp,ay,by,420)}</svg></div>
  <small id="zoomHint" class="hint" hidden>${t('Гортай викрійку пальцем.')}</small>
- <small>${tr('marks')}</small>
- <details><summary>${tr('precise')}</summary><p>${t('Заготовка:')} <strong id="blankLength">${mm(blank)}</strong> · ${t('Кожен V-виріз:')} ${mm(4*c)}</p><div class="cut-list">${markList}</div></details>
- <small>${t('Теоретична викрійка без припусків. Перед різанням звір розміри на лотку.')}</small></section>`;
+ <small>${t('Без припусків. Звірте розміри перед різанням.')}</small></section>`;
+ endControls('bPosition',[lengths[0][0],lengths[4][0],lengths[0][1],lengths[4][1]],Math.max(0,total-g.min));
  $('zoomIn').onclick=()=>applyZoom(zoomIndex+1,true);
  $('zoomOut').onclick=()=>applyZoom(zoomIndex-1,true);
  $('zoomReset').onclick=()=>applyZoom(0,false);
