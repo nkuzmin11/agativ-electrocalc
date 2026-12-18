@@ -43,13 +43,13 @@ details{margin-bottom:10px} summary{padding:8px 0;cursor:pointer}
 <div class="install-row"><button type="button" id="install" data-i="Встановити як додаток (на Android)">Встановити як додаток (на Android)</button><small id="installHint" role="status" hidden data-i="На Android відкрий цей сайт у Chrome: ⋮ → Встановити застосунок або Додати на головний екран.">На Android відкрий цей сайт у Chrome: ⋮ → Встановити застосунок або Додати на головний екран.</small></div>
 <section aria-label="Розміри лотка" data-a="Розміри лотка">
  <div class="grid">
-  <label><span data-i="Площина">Площина</span><select id="plane"><option data-i="Горизонтальна">Горизонтальна</option><option data-i="Вертикальна">Вертикальна</option></select></label>
+  <label hidden><span data-i="Площина">Площина</span><select id="plane" disabled autocomplete="off"><option data-i="Горизонтальна">Горизонтальна</option><option data-i="Вертикальна">Вертикальна</option></select></label>
   <label><span data-i="Ширина, мм">Ширина, мм</span><input id="w" type="number" inputmode="decimal" step="any" min="0.01" value="100"></label>
   <label><span id="offsetLabel">Зміщення, мм</span><input id="h" type="number" inputmode="decimal" step="any" min="0.01" value="250"></label>
   <label><span data-i="Монтажна відстань, мм">Монтажна відстань, мм</span><input id="l" type="number" inputmode="decimal" step="any" min="0.01" value="1000"></label>
   <label><span data-i="Кут, °">Кут, °</span><input id="a" type="number" inputmode="decimal" step="any" min="0.01" max="89.99" value="45"></label>
   <label id="heightLabel" hidden><span data-i="Висота борту, мм">Висота борту, мм</span><input id="v" type="number" inputmode="decimal" step="any" min="0.01" value="60"></label>
-  <label class="position-label"><span data-i="Положення стиків:">Положення стиків:</span> <span id="pct">50%</span><input id="p" type="range" min="0" max="100" value="50"></label>
+  <label class="position-label" style="grid-column:1 / -1"><span data-i="Положення стиків:">Положення стиків:</span> <span id="pct">50%</span><input id="p" type="range" min="0" max="100" value="50"></label>
  </div>
 </section>
 <div id="out"></div>
@@ -111,7 +111,10 @@ function geometry(W,H,L,A,P,B){
  const u=t+Math.max(0,free-t)*P,z=Math.max(0,free-u);
  return {r,q,d,t,k,min,free,u,z,gap:H-B};
 }
-function calc(){const W=+$('w').value,H=+$('h').value,L=+$('l').value,A=+$('a').value,P=+$('p').value/100,B=$('plane').selectedIndex?+$('v').value:W; 
+function calc(){
+ // A browser may restore the old vertical selection from form history.
+ if($('plane').disabled) $('plane').selectedIndex=0;
+ const W=+$('w').value,H=+$('h').value,L=+$('l').value,A=+$('a').value,P=+$('p').value/100,B=$('plane').selectedIndex?+$('v').value:W; 
 $('pct').textContent=Math.round(P*100)+'%';
 $('heightLabel').hidden=$('plane').selectedIndex===0;
 $('offsetLabel').textContent=$('plane').selectedIndex?t('Перепад висоти, мм'):t('Зміщення, мм');
@@ -220,6 +223,7 @@ $('zoomReset').addEventListener('click',()=>applyZoom(0,false));
 applyZoom(zoomIndex,false);
 }
 
+window.addEventListener('pageshow',()=>{if($('plane').disabled) $('plane').selectedIndex=0;});
 document.querySelectorAll('input,#plane').forEach(e=>e.addEventListener('input',calc));
 $('language').addEventListener('change',event=>applyLanguage(event.target.value));
 applyLanguage(language);
