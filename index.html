@@ -87,7 +87,8 @@ const LOCALES={ua:'uk-UA',ru:'ru-RU',pl:'pl-PL',en:'en-GB'};
 let language='ua', offlineState=0;
 try{const saved=localStorage.getItem('electrocalc-language');if(Object.hasOwn(LOCALES,saved))language=saved;}catch{}
 const t=key=>DICT[key]?.[['pl','ru','en'].indexOf(language)]??key;
-const f=n=>n.toLocaleString(LOCALES[language],{maximumFractionDigits:2});
+const f=n=>String(Math.round(n));
+const precise=n=>n.toLocaleString(LOCALES[language],{maximumFractionDigits:2});
 const mm=n=>`${f(n)} ${t('мм')}`;
 function updateOffline(){
  $('offline').textContent=t(['Для офлайн-режиму відкрий онлайн.','Офлайн готовий.','Для офлайн-режиму відкрий онлайн ще раз.'][offlineState]);
@@ -188,11 +189,11 @@ function endControls(sliderId,values,travel){
   max=Math.floor((base+travel)*100+1e-8)/100;
   dialog.querySelectorAll('[data-index]').forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
   dialog.querySelector('label').textContent=names[i]+', '+t('мм');
-  field.value=f(values[i]).replace(/[\s\u00a0]/g,'');
+  field.value=precise(values[i]).replace(/[\s\u00a0]/g,'');
   if(language==='en')field.value=field.value.replace(/,/g,'');
   error.textContent='';
   field.disabled=ok.disabled=travel<=1e-10||min>max;
-  $('limits').textContent=ok.disabled?t('Немає запасу для переміщення'):t('Допустимо')+' '+f(min)+' – '+mm(max);
+  $('limits').textContent=ok.disabled?t('Немає запасу для переміщення'):t('Допустимо')+' '+precise(min)+' – '+precise(max)+' '+t('мм');
   field.focus();field.select();
  }
  const open=i=>{dialog.showModal();select(i)};
@@ -274,6 +275,9 @@ function offsetPair(H){
  run.readOnly=!auto;
  const source=auto?run:angle, target=auto?angle:run;
  if(pair && pair.H===H && source.value===pair[source.id]){
+  if(auto && !pair.auto) run.value=pair.q=pair.editQ;
+  if(!auto) run.value=pair.q=String(Math.round(pair.Q));
+  pair.auto=auto;
   target.value=pair[target.id];
   return pair;
  }
@@ -288,8 +292,8 @@ function offsetPair(H){
  }
  const result=auto?A:Q;
  const rounded=+result.toFixed(6);
- target.value=String(rounded===0 || (auto && rounded===90)?result:rounded);
- pair={H,A,Q,a:angle.value,q:run.value,auto};
+ target.value=!auto?String(Math.round(Q)):String(rounded===0 || (auto && rounded===90)?result:rounded);
+ pair={H,A,Q,editQ:auto?run.value:String(rounded||Q),a:angle.value,q:run.value,auto};
  return pair;
 }
 function calc(){
@@ -301,7 +305,7 @@ $('heightLabel').hidden=$('plane').selectedIndex===0;
 $('offsetLabel').textContent=$('plane').selectedIndex?t('Перепад висоти, мм'):t('Зміщення, мм');
 const {A,Q,auto}=offsetPair(H);
 const g=geometry(W,H,L,A,P,B,auto?Q:undefined);
-if(!g || g.u===undefined || !Number.isFinite(g.free+g.d+g.k+H+B)){syncTrack('p',null);$('out').innerHTML='<section role="status" class="err">'+(g && g.u===undefined?t('Замала монтажна відстань. Мінімум для обох бортів:')+' '+mm(g.min)+'.':t('Введи додатні розміри та кут між 0° і 90°.'))+'</section>';return;}
+if(!g || g.u===undefined || !Number.isFinite(g.free+g.d+g.k+H+B)){syncTrack('p',null);$('out').innerHTML='<section role="status" class="err">'+(g && g.u===undefined?t('Замала монтажна відстань. Мінімум для обох бортів:')+' '+mm(Math.ceil(g.min-1e-10))+'.':t('Введи додатні розміри та кут між 0° і 90°.'))+'</section>';return;}
 const {q,d,t:setback,k,free,u,z,gap}=g;
 
 const gapLabel=gap<0?t('Перекриття проєкцій'):t('Чистий проміжок');
@@ -399,4 +403,4 @@ if('serviceWorker'in navigator && window.isSecureContext){
    else navigator.serviceWorker.addEventListener('controllerchange',ready,{once:true});
  }).catch(()=>{offlineState=2;updateOffline();});
 }
-</script><script src="./bypass.js?v=141"></script></html>
+</script><script src="./bypass.js?v=142"></script></html>

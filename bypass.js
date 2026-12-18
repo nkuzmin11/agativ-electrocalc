@@ -75,7 +75,7 @@ window.calc=function(){
  const g=formulas(...values,positionOf('bPosition'));
  if(g.error)syncTrack('bPosition',null);
  if(g.error){
-  const min=g.min?Math.ceil(g.min*100-1e-9)/100:null;
+  const min=g.min?Math.ceil(g.min-1e-10):null;
   $('out').innerHTML=`<section class="err" role="status">${g.error==='short'?tr('short')+' '+mm(min)+'.':tr('invalid')}</section>`;return;
  }
  const {w,c,run,offset,total,blank,points,A,B,cuts}=g;
