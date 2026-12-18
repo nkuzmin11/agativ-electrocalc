@@ -54,8 +54,8 @@ const existing=document.querySelector('section[aria-label]');
 existing.before(Object.assign(document.createElement('label'),{className:'tool-mode',innerHTML:'<span data-b="mode"></span><select id="toolMode"><option value="offset" data-b="offsetMode"></option><option value="bypass" data-b="title"></option></select>'}));
 const form=document.createElement('section');form.id='bypassForm';form.hidden=true;
 form.innerHTML=`<div class="grid">${labels}<label><span data-b="setside"></span><select id="bs"><option value="1" data-b="right"></option><option value="-1" data-b="left"></option></select></label>
- <label class="position-label"><span data-b="pos"></span> <output id="bPct" for="bPosition">50%</output><input id="bPosition" type="range" min="0" max="100" step="1" value="50"></label></div>
- <small id="bEnds" class="hint" hidden></small><small data-b="hint" class="hint"></small>`;
+ <label class="position-label" style="grid-column:1 / -1"><span></span> <output id="bPct" for="bPosition"></output><input id="bPosition" type="range" min="0" max="100" step="1" value="50"></label></div>
+ <small data-b="hint" class="hint"></small>`;
 existing.after(form);
 function localize(){
  document.querySelectorAll('[data-b]').forEach(n=>{
@@ -72,16 +72,8 @@ window.calc=function(){
  if(!bypass){originalCalc();return;}
  const ids=['bw','bShift','bRun','bs','bLength'];
  const values=ids.map(id=>$(id).value.trim()===''?NaN:Number($(id).value));
- const pos=positionOf('bPosition')*100;
- $('bPct').textContent=f(pos)+'%';
  const g=formulas(...values,positionOf('bPosition'));
- $('bEnds').hidden=!!g.error;
- if(!g.error){
-  const starts=g.leadStart-g.c, ends=g.leadEnd-g.c;
-  $('bEnds').textContent=`${tr('leftEnd')}: ${mm(starts)} · ${tr('rightEnd')}: ${mm(ends)}`;
-  $('bPosition').setAttribute('aria-valuetext',`${f(pos)}% · ${$('bEnds').textContent}`);
- }else $('bPosition').removeAttribute('aria-valuetext');
-
+ if(g.error)syncTrack('bPosition',null);
  if(g.error){
   const min=g.min?Math.ceil(g.min*100-1e-9)/100:null;
   $('out').innerHTML=`<section class="err" role="status">${g.error==='short'?tr('short')+' '+mm(min)+'.':tr('invalid')}</section>`;return;

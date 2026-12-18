@@ -1,6 +1,6 @@
 const PREFIX='agativ-electrocalc-';
-const CACHE=PREFIX+'v1.4.0';
-const FILES=['./','./index.html','./bypass.js?v=140','./manifest.json','./icon-192.png','./icon-512.png'];
+const CACHE=PREFIX+'v1.4.1';
+const FILES=['./','./index.html','./bypass.js?v=141','./manifest.json','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES.map(path=>new Request(path,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const key of await caches.keys()) if(key.startsWith(PREFIX)&&key!==CACHE) await caches.delete(key);
