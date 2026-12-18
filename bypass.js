@@ -151,10 +151,10 @@ window.calc=function(){
   <span class="key-b">${t('Борт B')} · ${mm(railTotals[1])}</span>
  </div></section>
  <section class="pattern-box" id="pattern"><h2>${t('Розмітка та різання')}</h2>
-<small class="bottomTitle">${t('Вигляд з боку дна корита')} · ${t('Від торця 0, мм')}</small>
+<strong class="bottomTitle">${t('Вигляд зі сторони дна корита')}</strong><small>${t('Від торця 0, мм')}</small>
 <div class="zoom-controls" role="group" aria-label="${t('Масштаб викрійки')}"><button type="button" id="zoomOut" aria-label="${t('Зменшити масштаб')}">−</button><output id="zoomValue">100%</output><button type="button" id="zoomIn" aria-label="${t('Збільшити масштаб')}">+</button><button type="button" id="zoomReset">${t('Вписати')}</button></div>
  <div id="drawingWindow" class="drawing-window" role="region" aria-label="${t('Прокручувана викрійка')}" tabindex="0">
- <svg id="drawingCanvas" class="drawing-canvas" viewBox="0 ${ay-68} 420 ${by-ay+170}" role="img" aria-label="${t('Вигляд з боку дна корита')}">
+ <svg id="drawingCanvas" class="drawing-canvas" viewBox="0 ${ay-68} 420 ${by-ay+170}" role="img" aria-label="${t('Вигляд зі сторони дна корита')}">
  <defs><pattern id="obCutHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#663143"/><path d="M0 0 V6" stroke="#fb7185" stroke-width="2"/></pattern>
  <pattern id="traySlots" x="${start+3}" y="${ay+3}" width="19" height="13" patternUnits="userSpaceOnUse">
   <rect x="3" y="3" width="10" height="4" rx="2" fill="#121e29" stroke="#5b7685" stroke-width=".55"/>

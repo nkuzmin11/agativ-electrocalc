@@ -50,7 +50,7 @@ dialog::backdrop{background:#03090bcc}
 .choices [aria-pressed=true],.choices [type=submit]{background:#5eead4;color:#10202d}
 dialog [role=alert]{color:#ff9fa9}
 dialog input{margin-bottom:6px;font-size:20px}
-.bottomTitle{display:block;margin:6px 0;color:#c7dce3}
+.bottomTitle{display:block;margin:6px 0;padding:9px 10px;border-radius:8px;color:#10202c;background:#fbbf24;font:800 clamp(20px,5.5vw,24px)/1.18 system-ui;text-align:center;text-wrap:balance}
 .position-label input[type=range]{appearance:none;width:100%;height:54px;border:none;background:linear-gradient(#72959f,#72959f) center/100% 7px no-repeat;touch-action:pan-y;cursor:pointer}
 .position-label input:disabled{opacity:.42}
 .position-label output{color:#5eead4;font-weight:750;white-space:nowrap}
@@ -129,7 +129,7 @@ function applyZoom(next,pan){
 }
 Object.assign(DICT,{
  'Розмітка та різання':['Trasowanie i cięcie','Разметка и резка','Marking and cutting'],
- 'Вигляд з боку дна корита':['Widok od spodu koryta','Вид со стороны дна лотка','Tray underside'],
+ 'Вигляд зі сторони дна корита':['Widok od spodu koryta','Вид со стороны дна лотка','View from the underside of the tray'],
  'Від торця 0, мм':['Od końca 0, mm','От торца 0, мм','From end 0, mm'],
  'Без припусків. Звірте розміри перед різанням.':['Bez naddatków. Sprawdź wymiary przed cięciem.','Без припусков. Проверьте размеры перед резкой.','No allowances. Check dimensions before cutting.'],
  'Точне введення':['Dokładne wymiary','Точный ввод','Exact input'],
@@ -338,10 +338,10 @@ function railLabels(side){
 const cuts=[{side:'B',h:hinge1,left:hinge1-setback,right:hinge1+setback},
  {side:'A',h:hinge2,left:hinge2-setback,right:hinge2+setback}];
 const pattern=`<section class="pattern-box" id="pattern" aria-labelledby="pattern-title"><h2 id="pattern-title">${t('Розмітка та різання')}</h2>
-<small class="bottomTitle">${t('Вигляд з боку дна корита')} · ${t('Від торця 0, мм')}</small>
+<strong class="bottomTitle">${t('Вигляд зі сторони дна корита')}</strong><small>${t('Від торця 0, мм')}</small>
 <div class="zoom-controls" role="group" aria-label="${t('Масштаб викрійки')}"><button type="button" id="zoomOut" aria-label="${t('Зменшити масштаб')}" aria-controls="drawingWindow">−</button><output id="zoomValue" aria-live="polite">100%</output><button type="button" id="zoomIn" aria-label="${t('Збільшити масштаб')}" aria-controls="drawingWindow">+</button><button type="button" id="zoomReset" aria-controls="drawingWindow">${t('Вписати')}</button></div>
 <div id="drawingWindow" class="drawing-window" role="region" aria-label="${t('Прокручувана викрійка')}" tabindex="0">
-<svg id="drawingCanvas" class="drawing-canvas" viewBox="0 ${pA-68} 380 ${pB-pA+170}" role="img" aria-label="${t('Вигляд з боку дна корита')}">
+<svg id="drawingCanvas" class="drawing-canvas" viewBox="0 ${pA-68} 380 ${pB-pA+170}" role="img" aria-label="${t('Вигляд зі сторони дна корита')}">
  <defs><pattern id="cutHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#663143"/><path d="M0 0 V6" stroke="#fb7185" stroke-width="2"/></pattern><pattern id="offsetTraySlots" x="${xStart+3}" y="${pA+3}" width="19" height="13" patternUnits="userSpaceOnUse"><rect x="3" y="3" width="10" height="4" rx="2" fill="#121e29" stroke="#5b7685" stroke-width=".55"/></pattern></defs>
  <g transform="translate(0 172) scale(1 -1)"><rect x="${xStart}" y="${pA}" width="${blankLength*patternScale}" height="${B*patternScale}" fill="#314858" stroke="#d5e5ee"/>
  ${vertical?'':`<rect id="offsetPerforation" x="${xStart+1}" y="${pA+1}" width="${Math.max(0,blankLength*patternScale-2)}" height="${Math.max(0,B*patternScale-2)}" fill="url(#offsetTraySlots)" aria-hidden="true"/>`}
@@ -403,4 +403,4 @@ if('serviceWorker'in navigator && window.isSecureContext){
    else navigator.serviceWorker.addEventListener('controllerchange',ready,{once:true});
  }).catch(()=>{offlineState=2;updateOffline();});
 }
-</script><script src="./bypass.js?v=142"></script></html>
+</script><script src="./bypass.js?v=143"></script></html>
