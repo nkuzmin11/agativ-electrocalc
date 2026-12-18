@@ -120,7 +120,7 @@ if(!g || g.u===undefined){$('out').innerHTML='<section role="status" class="err"
 const {q,d,t:setback,k,free,u,z,gap}=g;
 
 const gapLabel=gap<0?t('Перекриття проєкцій'):t('Чистий проміжок');
-const s=Math.min(245/(H+B),285/L),x=35,y=330,X=x+H*s,Y=y-u*s,Z=Y-q*s,T=y-L*s,b=B*s,j=setback*s;
+const s=Math.min(210/(H+B),285/L),x=43,y=330,X=x+H*s,Y=y-u*s,Z=Y-q*s,T=y-L*s,b=B*s,j=setback*s;
 const path=`M${x} ${y} V${Y} L${X} ${Z} V${T} H${X+b} V${Z+j} L${x+b} ${Y+j} V${y} Z`;
 const row=(name,a,b)=>`<tr><td>${name}</td><td>${f(a)}</td><td>${f(b)}</td></tr>`;
 const vertical=$('plane').selectedIndex===1;
@@ -143,21 +143,56 @@ const guideMeasure=(id,lo,hi,value)=>{
 const blankLength=u+d+z+k, hinge1=u, hinge2=u+setback+d;
 const patternScale=Math.min(320/blankLength,76/B), xStart=(380-blankLength*patternScale)/2;
 const Xp=n=>xStart+n*patternScale, pA=86-B*patternScale/2, pB=86+B*patternScale/2;
+const rails=[[u,d,z],[u-setback,d,z+setback]];
+const ink=['#5eead4','#fbbf24'];
+const dimText=(cx,cy,angle,value,color)=>`<text class="piece" transform="translate(${cx} ${cy}) rotate(${angle})" text-anchor="middle" dominant-baseline="central" font-size="15" font-weight="800" fill="${color}" paint-order="stroke" stroke="#111e29" stroke-width="3">${f(value)}</text>`;
+const occupied=[[x-17,Y,9,9],[X+b+17,Z+j,9,9]];
+function railLabels(side){
+ const sign=side?1:-1, left=x+b*side,right=X+b*side,low=Y+j*side,high=Z+j*side;
+ return rails[side].map((v,i)=>{
+  const angle=i===1?A-90:-90, rad=angle*Math.PI/180, c=Math.cos(rad),sn=Math.sin(rad);
+  const mx=[left,(left+right)/2,right][i],my=[(y+low)/2,(low+high)/2,(high+T)/2][i];
+  const half=f(v).length*4.8, w=c*half-sn*9,h=c*9-sn*half;
+  for(const off of [14,32,51,72,95])for(const shift of [0,12,-12,24,-24,40,-40,60,-60,85,-85]){
+   const cx=Math.max(w+2,Math.min(279-w,mx-sign*sn*off+c*shift));
+   const cy=Math.max(h+2,Math.min(344-h,my+sign*c*off+sn*shift));
+   if(occupied.some(([a,b,r,t])=>Math.abs(cx-a)<w+r && Math.abs(cy-b)<h+t))continue;
+   occupied.push([cx,cy,w,h]);
+   return (Math.hypot(cx-mx,cy-my)>22?`<path d="M${mx} ${my} L${cx} ${cy}" stroke="${ink[side]}"/>`:'')+dimText(cx,cy,angle,v,ink[side]);
+  }
+  return dimText(mx,my,angle,v,ink[side]);
+ }).join('');
+}
+function blankLabels(side){
+ const edge=side?pB:pA,sign=side?1:-1;
+ const pieces=rails[side].slice();
+ pieces.splice(side?1:2,0,k);
+ let start=0;
+ const ends=[0,0,0,0];
+ return pieces.map((v,i)=>{
+  const mid=Xp(start+v/2),half=f(v).length*5+2;
+  start+=v;
+  const cx=Math.max(half+1,Math.min(379-half,mid));
+  const lane=ends.findIndex(end=>cx-half>=end);
+  ends[lane]=cx+half;
+  const cy=edge+sign*(14+lane*20);
+  return `<path d="M${mid} ${edge} L${cx} ${cy}" stroke="#a4b8c5"/>`+dimText(cx,cy,0,v,i===(side?1:2)?'#fb7185':ink[side]);
+ }).join('');
+}
 const pattern=`<section class="pattern-box" id="pattern" aria-labelledby="pattern-title"><h2 id="pattern-title">${t('Викрійка стиків')}</h2>
 <p>${t('Заготовка:')} <strong id="blankLength">${mm(blankLength)}</strong> · ${t('Кожен V-виріз:')} <strong id="notchWidth">${mm(k)}</strong></p>
 <div class="zoom-controls" role="group" aria-label="${t('Масштаб викрійки')}"><button type="button" id="zoomOut" aria-label="${t('Зменшити масштаб')}" aria-controls="drawingWindow">−</button><output id="zoomValue" aria-live="polite">100%</output><button type="button" id="zoomIn" aria-label="${t('Збільшити масштаб')}" aria-controls="drawingWindow">+</button><button type="button" id="zoomReset" aria-controls="drawingWindow">${t('Вписати')}</button></div>
 <div id="drawingWindow" class="drawing-window" role="region" aria-label="${t('Прокручувана викрійка')}" tabindex="0">
-<svg id="drawingCanvas" class="drawing-canvas" viewBox="0 0 380 155" role="img" aria-label="${t('Пряма заготовка: перший клин із борту B, другий із борту A. Мітки від лівого торця.')}">
+<svg id="drawingCanvas" class="drawing-canvas" viewBox="0 -34 380 264" role="img" aria-label="${t('Пряма заготовка: перший клин із борту B, другий із борту A. Мітки від лівого торця.')}">
  <defs><pattern id="cutHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#663143"/><path d="M0 0 V6" stroke="#fb7185" stroke-width="2"/></pattern><pattern id="offsetTraySlots" x="${xStart+3}" y="${pA+3}" width="19" height="13" patternUnits="userSpaceOnUse"><rect x="3" y="3" width="10" height="4" rx="2" fill="#121e29" stroke="#5b7685" stroke-width=".55"/></pattern></defs>
  <rect x="${xStart}" y="${pA}" width="${blankLength*patternScale}" height="${B*patternScale}" fill="#314858" stroke="#d5e5ee"/>
  ${vertical?'':`<rect id="offsetPerforation" x="${xStart+1}" y="${pA+1}" width="${Math.max(0,blankLength*patternScale-2)}" height="${Math.max(0,B*patternScale-2)}" fill="url(#offsetTraySlots)" aria-hidden="true"/>`}
  <path d="M${xStart} ${pA} H${Xp(blankLength)}" stroke="#5eead4" stroke-width="2"/><path d="M${xStart} ${pB} H${Xp(blankLength)}" stroke="#fbbf24" stroke-width="2"/>
  <path d="M${Xp(hinge1-setback)} ${pB} L${Xp(hinge1)} ${pA} L${Xp(hinge1+setback)} ${pB} Z" id="notch1" fill="url(#cutHatch)" stroke="#fb7185" stroke-width="1.7"/>
  <path d="M${Xp(hinge2-setback)} ${pA} L${Xp(hinge2)} ${pB} L${Xp(hinge2+setback)} ${pA} Z" id="notch2" fill="url(#cutHatch)" stroke="#fb7185" stroke-width="1.7"/>
- <path d="M${Xp(hinge1)} ${pB} V123 M${Xp(hinge2)} ${pA} V36" fill="none" stroke="#b9c9d4" stroke-dasharray="3 3"/>
- <path d="M${xStart} ${pB} V125" stroke="#b9c9d4" stroke-dasharray="3 3"/>
- <g text-anchor="middle" font-size="13" font-weight="700"><text x="${Xp(hinge1)}" y="142" fill="#fbbf24">1 · ${t('Борт B')}</text><text x="${Xp(hinge2)}" y="25" fill="#5eead4">2 · ${t('Борт A')}</text></g>
- <text x="${Math.max(14,xStart-5)}" y="143" text-anchor="end" fill="#e1edf3" font-size="13">0</text>
+ ${blankLabels(0)}${blankLabels(1)}
+ <path d="M${xStart} 210 v10 m0 -5 H${Xp(blankLength)} m0 -5 v10" stroke="#d5e5ee" fill="none"/>
+ <text x="190" y="220" text-anchor="middle" fill="#fff" stroke="#111e29" paint-order="stroke" stroke-width="5" font-weight="800">${mm(blankLength)}</text>
 </svg></div>
 <small id="zoomHint" class="zoom-hint hint" hidden>${t('Гортай викрійку пальцем.')}</small>
 <p>${t('Виріж червоні клини. Мітки в мм від лівого торця (0):')}</p>
@@ -179,6 +214,7 @@ $('out').innerHTML=`<section><div class="drawing-head"><h2>${vertical?t('Вид 
 <g fill="#e1edf3" font-size="13" text-anchor="middle"><text x="365" y="${(T+y)/2}" transform="rotate(-90 365 ${(T+y)/2})">${mm(L)}</text><text x="${(x+X)/2}" y="369">${mm(H)}</text></g>
 ${guideMeasure('guideSpanTop',T,Z,z)}
 ${guideMeasure('guideSpanBottom',Y,y,u)}
+${railLabels(0)}${railLabels(1)}
 ${joint(1,x,Y,x+b,Y+j,false)}${joint(2,X,Z,X+b,Z+j,true)}
 </svg>
 <div class="drawing-key"><span class="key-j">1 · ${t('Перший стик')}</span><span class="key-j">2 · ${t('Другий стик')}</span><span class="key-a">${t('Борт A')}</span><span class="key-b">${t('Борт B')}</span></div><table aria-label="${t('Розміри по обох бортах')}"><tr><th>${t('Ділянка, мм')}</th><th>${t('Борт A')}</th><th>${t('Борт B')}</th></tr>${row(t('Перша пряма'),u,u-setback)}${row(t('Діагональ'),d,d)}${row(t('Друга пряма'),z,z+setback)}${row(t('Разом'),free+d,free+d)}</table>
