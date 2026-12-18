@@ -204,6 +204,10 @@ $('out').innerHTML=`<section><div class="drawing-head"><h2>${vertical?t('Вид 
 </g>
 <g stroke="#8ca8ba" fill="none"><path d="M352 ${T} V${y} M347 ${T} H357 M347 ${y} H357 M${x} 350 H${X} M${x} 345 V355 M${X} 345 V355"/></g>
 <g fill="#e1edf3" font-size="13" text-anchor="middle"><text x="365" y="${(T+y)/2}" transform="rotate(-90 365 ${(T+y)/2})">${mm(L)}</text><text x="${(x+X)/2}" y="369">${mm(H)}</text></g>
+<g id="guideSpanMiddle" fill="#e1edf3">
+ <path d="M314 ${Z} V${Y} M309 ${Z} h10 M309 ${Y} h10" fill="none" stroke="#d9e8ef" stroke-width="1.5"/>
+ <text transform="translate(304 ${(Z+Y)/2}) rotate(-90)" text-anchor="middle" font-size="14" font-weight="750" paint-order="stroke" stroke="#111e29" stroke-width="3">${mm(q)}</text>
+</g>
 ${railLabels(0)}${railLabels(1)}
 ${joint(1,x,Y,x+b,Y+j,false)}${joint(2,X,Z,X+b,Z+j,true)}
 </svg>
