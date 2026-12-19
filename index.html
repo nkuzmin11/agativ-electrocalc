@@ -1,4 +1,4 @@
-<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101923"><link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png"><title>Agativ ElectroCalc</title><style>
+<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101923"><link rel="manifest" id="appManifest"><link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png"><title>Agativ ElectroCalc</title><style>
 *{box-sizing:border-box}body{margin:0;background:#101923;color:#eaf1f5;font:16px system-ui}main{max-width:760px;margin:auto;padding:20px}header{font-weight:800;letter-spacing:2px;color:#5eead4}h1{font-size:26px;margin:12px 0}section{background:#1b2935;border:1px solid #334654;border-radius:14px;padding:16px;margin:14px 0} .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}label{display:block;font-size:13px;color:#b9c9d4}input,select,button{width:100%;font:inherit;border:1px solid #526574;border-radius:8px;padding:11px;background:#101923;color:#fff;margin-top:5px}input[type=range]{padding:0;accent-color:#5eead4}button{background:#5eead4;color:#10252a;font-weight:700;cursor:pointer}svg{width:100%;height:auto;background:#111e29;border-radius:10px}table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:9px 5px;text-align:right;border-bottom:1px solid #334654}td:first-child,th:first-child{text-align:left}small,p{color:#b9c9d4;line-height:1.5}.err{color:#fca5a5}h2{font-size:17px}strong{color:#5eead4} 
 input,select,button{min-height:44px;font-size:16px}input[type=range]{min-height:34px}
 button+button{margin-top:10px} :focus-visible{outline:2px solid #5eead4;outline-offset:3px}
@@ -55,7 +55,7 @@ dialog input{margin-bottom:6px;font-size:20px}
 .position-label input:disabled{opacity:.42}
 .position-label output{color:#5eead4;font-weight:750;white-space:nowrap}
 .position-label input::-webkit-slider-thumb{appearance:none;box-sizing:border-box;width:42px;height:42px;border-radius:50%;border:3px solid #10202c;background:#5eead4}.position-label input::-moz-range-thumb{appearance:none;box-sizing:border-box;width:42px;height:42px;border-radius:50%;border:3px solid #10202c;background:#5eead4}</style><main>
-<header class="brand-row"><span>AGATIV / ELECTROCALC</span><select id="language" data-a="Мова" aria-label="Мова"><option value="ru" lang="ru" aria-label="Русский">ru</option><option value="ua" lang="uk" aria-label="Українська" selected>ua</option><option value="pl" lang="pl" aria-label="Polski">pl</option><option value="en" lang="en" aria-label="English">en</option></select></header>
+<header class="brand-row"><span>AGATIV / ELECTROCALC</span><select id="language" data-a="Мова" aria-label="Мова"><option value="auto">Автоматично</option><option value="ru" lang="ru" aria-label="Русский">ru</option><option value="ua" lang="uk" aria-label="Українська" selected>ua</option><option value="pl" lang="pl" aria-label="Polski">pl</option><option value="en" lang="en" aria-label="English">en</option></select></header>
 <h1 data-i="Калькулятор різу лотка електричного">Калькулятор різу лотка електричного</h1>
 <div class="install-row"><button type="button" id="install" data-i="Встановити як додаток (на Android)">Встановити як додаток (на Android)</button><small id="installHint" role="status" hidden data-i="На Android відкрий цей сайт у Chrome: ⋮ → Встановити застосунок або Додати на головний екран.">На Android відкрий цей сайт у Chrome: ⋮ → Встановити застосунок або Додати на головний екран.</small></div>
 <section aria-label="Розміри лотка" data-a="Розміри лотка">
@@ -84,8 +84,27 @@ const DICT={
 "Довжина кожного борту":["Długość każdego boku","Длина каждого борта","Length of each side"],"Калькулятор різу лотка електричного":["Kalkulator cięcia koryt kablowych","Калькулятор резки кабельного лотка","Cable tray cut calculator"],"Мова":["Język","Язык","Language"],"Встановити як додаток (на Android)":["Zainstaluj aplikację (Android)","Установить как приложение (Android)","Install as an app (Android)"],"На Android відкрий цей сайт у Chrome: ⋮ → Встановити застосунок або Додати на головний екран.":["Na Androidzie otwórz tę stronę w Chrome: ⋮ → Zainstaluj aplikację lub Dodaj do ekranu głównego.","На Android открой этот сайт в Chrome: ⋮ → Установить приложение или Добавить на главный экран.","On Android, open this site in Chrome: ⋮ → Install app or Add to Home screen."],"Розміри лотка":["Wymiary koryta","Размеры лотка","Tray dimensions"],"Площина":["Płaszczyzna","Плоскость","Plane"],"Горизонтальна":["Pozioma","Горизонтальная","Horizontal"],"Вертикальна":["Pionowa","Вертикальная","Vertical"],"Ширина, мм":["Szerokość, mm","Ширина, мм","Width, mm"],"Зміщення, мм":["Przesunięcie, mm","Смещение, мм","Offset, mm"],"Монтажна відстань, мм":["Długość montażowa, mm","Монтажная длина, мм","Installation length, mm"],"Кут, °":["Kąt, °","Угол, °","Angle, °"],"Висота борту, мм":["Wysokość burty, mm","Высота борта, мм","Side height, mm"],"Положення стиків:":["Położenie złączy:","Положение стыков:","Joint position:"],"Для офлайн-режиму відкрий онлайн.":["Aby korzystać offline, otwórz stronę online.","Для офлайн-режима открой сайт онлайн.","Open online once to use offline."],"Офлайн готовий.":["Dostępny offline.","Доступно офлайн.","Ready offline."],"Для офлайн-режиму відкрий онлайн ще раз.":["Otwórz ponownie online, aby zapisać tryb offline.","Открой сайт онлайн ещё раз для офлайн-режима.","Open online again to enable offline use."],"Перепад висоти, мм":["Różnica wysokości, mm","Перепад высоты, мм","Rise, mm"],"Замала монтажна відстань. Мінімум для обох бортів:":["Za mała długość montażowa. Minimum dla obu burt:","Монтажная длина слишком мала. Минимум для обоих бортов:","Installation length is too short. Minimum for both sides:"],"Введи додатні розміри та кут між 0° і 90°.":["Wpisz dodatnie wymiary i kąt między 0° a 90°.","Введи положительные размеры и угол между 0° и 90°.","Enter positive dimensions and an angle between 0° and 90°."],"Перекриття проєкцій":["Nakładanie się rzutów","Перекрытие проекций","Projected overlap"],"Чистий проміжок":["Prześwit","Чистый зазор","Clear gap"],"мм":["mm","мм","mm"],"Викрійка стиків":["Szablon cięcia","Выкройка стыков","Cutting pattern"],"Заготовка:":["Długość odcinka:","Заготовка:","Blank length:"],"Кожен V-виріз:":["Każde nacięcie V:","Каждый V-вырез:","Each V-notch:"],"Масштаб викрійки":["Powiększenie szablonu","Масштаб выкройки","Pattern zoom"],"Зменшити масштаб":["Pomniejsz","Уменьшить масштаб","Zoom out"],"Збільшити масштаб":["Powiększ","Увеличить масштаб","Zoom in"],"Вписати":["Dopasuj","Вписать","Fit"],"Прокручувана викрійка":["Przewijany szablon","Прокручиваемая выкройка","Scrollable cutting pattern"],"Пряма заготовка: перший клин із борту B, другий із борту A. Мітки від лівого торця.":["Prosty odcinek: pierwszy klin od burty B, drugi od burty A. Znaczniki od lewego końca.","Прямая заготовка: первый клин со стороны B, второй со стороны A. Метки от левого торца.","Straight blank: first notch on side B, second on side A. Marks measured from the left end."],"Борт B":["Burta B","Борт B","Side B"],"Борт A":["Burta A","Борт A","Side A"],"Гортай викрійку пальцем.":["Przesuwaj szablon palcem.","Прокручивай выкройку пальцем.","Swipe to move around the pattern."],"Виріж червоні клини. Мітки в мм від лівого торця (0):":["Wytnij czerwone kliny. Odległości w mm od lewego końca (0):","Вырежи красные клинья. Метки в мм от левого торца (0):","Cut out the red V-notches. Marks in mm from the left end (0):"],"Теоретична викрійка без припусків. Перед різанням звір розміри на лотку.":["Szablon teoretyczny bez naddatków. Przed cięciem sprawdź wymiary koryta.","Теоретическая выкройка без припусков. Перед резкой проверь размеры на лотке.","Theoretical pattern without allowances. Check the actual tray before cutting."],"Довідка":["Pomoc","Справка","Help"],"Зміщення міряй між відповідними бортами або осями; чистий проміжок — між найближчими краями прямих ділянок. Монтажна відстань — від торця до торця вздовж траси.":["Przesunięcie mierz między odpowiadającymi sobie burtami lub osiami. Prześwit mierz między najbliższymi krawędziami prostych odcinków. Długość montażową mierz między końcami wzdłuż trasy.","Смещение измеряй между соответствующими бортами или осями; чистый зазор — между ближайшими краями прямых участков. Монтажная длина — от торца до торца вдоль трассы.","Measure the offset between matching sides or centerlines, and the clear gap between the nearest edges of the straight runs. Installation length is the end-to-end distance along the route."],"Два зустрічні повороти по":["Dwa przeciwne skręty po","Два встречных поворота по","Two opposing bends of"],"Кут різу від поперечної:":["Kąt cięcia względem linii poprzecznej:","Угол реза от поперечной линии:","Cut angle from the transverse line:"],"Зсув стику між бортами:":["Przesunięcie łączenia między burtami:","Смещение стыка между бортами:","Joint stagger between sides:"],"Ширина V-клина:":["Szerokość wycięcia V:","Ширина V-клина:","V-notch width:"],"Креслення показує готовий лоток, викрійка — ідеальну геометрію різу. Радіус згину, товщину металу й кріплення не враховано.":["Rysunek przedstawia gotowe koryto, a szablon pokazuje idealną geometrię cięcia. Nie uwzględniono promienia gięcia, grubości metalu ani mocowań.","Чертёж показывает готовый лоток, выкройка — идеальную геометрию реза. Радиус сгиба, толщина металла и крепления не учтены.","The drawing shows the finished tray and the pattern shows ideal cut geometry. Bend radius, metal thickness and fasteners are not included."],"Вид збоку":["Widok z boku","Вид сбоку","Side view"],"Вид згори":["Widok z góry","Вид сверху","Top view"],"До викрійки ↓":["Do szablonu ↓","К выкройке ↓","Go to pattern ↓"],"Перепад висоти":["Różnica wysokości","Перепад высоты","Rise"],"Бокове зміщення":["Przesunięcie boczne","Боковое смещение","Lateral offset"],"Монтажна відстань":["Długość montażowa","Монтажная длина","Installation length"],"обидва борти, два стики, відстані між пунктирними напрямними, зміщення та монтажна відстань":["obie burty, dwa złącza, odległości między liniami przerywanymi, przesunięcie i długość montażowa","оба борта, два стыка, расстояния между пунктирными линиями, смещение и монтажная длина","both sides, two joints, distances between dashed guides, offset and installation length"],"Перший стик":["Pierwsze złącze","Первый стык","First joint"],"Другий стик":["Drugie złącze","Второй стык","Second joint"],"Розміри по обох бортах":["Wymiary obu burt","Размеры обоих бортов","Dimensions for both sides"],"Ділянка, мм":["Odcinek, mm","Участок, мм","Section, mm"],"Перша пряма":["Pierwszy odcinek prosty","Первый прямой участок","First straight"],"Діагональ":["Odcinek ukośny","Диагональ","Diagonal"],"Друга пряма":["Drugi odcinek prosty","Второй прямой участок","Second straight"],"Разом":["Razem","Итого","Total"]};
 DICT['Перфорація умовна.']=['Perforacja schematyczna.','Перфорация условная.','Perforation schematic.'];
 const LOCALES={ua:'uk-UA',ru:'ru-RU',pl:'pl-PL',en:'en-GB'};
-let language='ua', offlineState=0;
-try{const saved=localStorage.getItem('electrocalc-language');if(Object.hasOwn(LOCALES,saved))language=saved;}catch{}
+const preferenceKey='electrocalc-manual-language';
+function browserLanguage(){
+ for(const tag of [...(navigator.languages||[]),navigator.language]){
+  const code=tag?.toLowerCase().split(/[-_]/)[0];
+  if(code==='uk')return 'ua';
+  if(['pl','ru','en'].includes(code))return code;
+ }
+ return 'en';
+}
+let preference='auto',offlineState=0;
+try{
+ const legacy=localStorage.getItem('electrocalc-language');
+ const saved=localStorage.getItem(preferenceKey);
+ if(Object.hasOwn(LOCALES,saved))preference=saved;
+ else if(['pl','ru','en'].includes(legacy)){
+  preference=legacy;
+  localStorage.setItem(preferenceKey,legacy);
+ }
+ localStorage.removeItem('electrocalc-language');
+}catch{}
+let language=browserLanguage();
 const t=key=>DICT[key]?.[['pl','ru','en'].indexOf(language)]??key;
 const f=n=>String(Math.round(n));
 const precise=n=>n.toLocaleString(LOCALES[language],{maximumFractionDigits:2});
@@ -94,12 +113,14 @@ function updateOffline(){
  $('offline').textContent=t(['Для офлайн-режиму відкрий онлайн.','Офлайн готовий.','Для офлайн-режиму відкрий онлайн ще раз.'][offlineState]);
 }
 function applyLanguage(next){
- language=Object.hasOwn(LOCALES,next)?next:'ua';
+ language=next==='auto'?browserLanguage():next;
  document.documentElement.lang=LOCALES[language].split('-')[0];
- $('language').value=language;
+ $('language').value=next;
+ $('language').options[0].textContent=({ua:'Автоматично',pl:'Automatycznie',en:'Automatic',ru:'Автоматически'})[language];
+ $('appManifest').href=language==='ua'?'./manifest.json':'./manifest-'+language+'.json';
  document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));
  document.querySelectorAll('[data-a]').forEach(e=>e.setAttribute('aria-label',t(e.dataset.a)));
- try{localStorage.setItem('electrocalc-language',language);}catch{}
+
  updateOffline();
  calc();
 }
@@ -180,7 +201,7 @@ function endControls(sliderId,values,travel){
  <small id="limits"></small><div role="alert"></div>
  <div class="choices"><button type="button" id="dismiss">${t('Скасувати')}</button><button type="submit">${t('Застосувати')}</button></div></form>`;
  root.append(dialog);
- const field=$('exactMM'),error=dialog.querySelector('[role=alert]'),ok=dialog.querySelector('[type=submit]');
+ const field=$('exactMM'),error=dialog.querySelector('[role=alert]');
  let active,base,min,max;
  function select(i){
   active=i;
@@ -191,9 +212,10 @@ function endControls(sliderId,values,travel){
   dialog.querySelector('label').textContent=names[i]+', '+t('мм');
   field.value=precise(values[i]).replace(/[\s\u00a0]/g,'');
   if(language==='en')field.value=field.value.replace(/,/g,'');
+  field.dataset.original=field.value;
   error.textContent='';
-  field.disabled=ok.disabled=travel<=1e-10||min>max;
-  $('limits').textContent=ok.disabled?t('Немає запасу для переміщення'):t('Допустимо')+' '+precise(min)+' – '+precise(max)+' '+t('мм');
+  field.disabled=travel<=1e-10||min>max;
+  $('limits').textContent=field.disabled?t('Немає запасу для переміщення'):t('Допустимо')+' '+precise(min)+' – '+precise(max)+' '+t('мм');
   field.focus();field.select();
  }
  const open=i=>{dialog.showModal();select(i)};
@@ -202,7 +224,8 @@ function endControls(sliderId,values,travel){
  dialog.querySelector('form').onsubmit=e=>{
   e.preventDefault();
   const raw=field.value.trim(),n=Number(raw.replace(',','.'));
-  if(ok.disabled)return;
+  if(field.disabled){dialog.close();return;}
+  if(raw===field.dataset.original){dialog.close();return;}
   if(!/^(?:\d+(?:[.,]\d{1,2})?|[.,]\d{1,2})$/.test(raw)||n<min||n>max){
    error.textContent=t('Перевірте значення (крок 0,01 мм)');field.focus();return;
   }
@@ -381,8 +404,21 @@ applyZoom(zoomIndex,false);
 window.addEventListener('pageshow',()=>{if($('plane').disabled) $('plane').selectedIndex=0;window.calc();});
 for(const id of ['a','q']) $(id).addEventListener('input',()=>{pair=undefined;});
 document.querySelectorAll('input,#plane').forEach(e=>e.addEventListener('input',calc));
-$('language').addEventListener('change',event=>applyLanguage(event.target.value));
-applyLanguage(language);
+$('language').addEventListener('change',event=>{
+ preference=event.target.value;
+ try{
+  if(preference==='auto')localStorage.removeItem(preferenceKey);
+  else localStorage.setItem(preferenceKey,preference);
+ }catch{}
+ applyLanguage(preference);
+});
+function refreshLanguage(){
+ if($('language').value!==preference || (preference==='auto' && language!==browserLanguage()))applyLanguage(preference);
+}
+window.addEventListener('languagechange',refreshLanguage);
+window.addEventListener('pageshow',refreshLanguage);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshLanguage()});
+applyLanguage(preference);
 let installPrompt;
 function standalone(){return window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;}
 function showInstall(){ $('install').hidden=standalone(); if(standalone()) $('installHint').hidden=true; }
@@ -403,4 +439,4 @@ if('serviceWorker'in navigator && window.isSecureContext){
    else navigator.serviceWorker.addEventListener('controllerchange',ready,{once:true});
  }).catch(()=>{offlineState=2;updateOffline();});
 }
-</script><script src="./bypass.js?v=143"></script></html>
+</script><script src="./bypass.js?v=144"></script></html>

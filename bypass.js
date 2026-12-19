@@ -46,7 +46,7 @@ const copy={
  precise:['Точні мітки початку й кінця', 'Dokładne znaczniki początku i końca', 'Точные метки начала и конца', 'Exact start and end marks'],
  cutDrawing:['Пряма заготовка з чотирма V-вирізами. Порядок від лівого торця.','Prosty odcinek z czterema wycięciami V. Kolejność od lewej krawędzi.','Прямая заготовка с четырьмя V-вырезами. Порядок от левого края.','Flat blank with four V-notches, numbered from the left end.'],
 };
-const tr=k=>copy[k][({ua:0,pl:1,ru:2,en:3})[$('language').value]??0];
+const tr=k=>copy[k][({ua:0,pl:1,ru:2,en:3})[language]??0];
 const txt=k=>tr(k)||k;
 const fields=[['width','bw',200],['shiftInput','bShift',185],['run','bRun',170],['along','bLength',1000]];
 const labels=fields.map(([name,id,value])=>`<label><span data-b="${name}"></span><input id="${id}" type="number" step="any" inputmode="decimal" value="${value}" min="0.01"></label>`).join('');
