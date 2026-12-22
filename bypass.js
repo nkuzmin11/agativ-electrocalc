@@ -66,6 +66,7 @@ function localize(){
  });
  form.setAttribute('aria-label',tr('title'));
 }
+window.localizeTrayControls=localize;
 const originalCalc=window.calc;
 window.calc=function(){
  const bypass=$('toolMode').value==='bypass';
