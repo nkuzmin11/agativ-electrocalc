@@ -29,8 +29,8 @@ const copy={
  width:['Ширина лотка','Szerokość koryta','Ширина лотка','Tray width'],
  shiftInput:['Зміщення по краю лотка','Przesunięcie po krawędzi koryta','Смещение по краю лотка','Offset measured at the tray edge'],
  run:['Протяжність зміщення','Długość przesuniętego odcinka','Длина смещённого участка','Bypass run'],
- setside:['Обійти','Obejdź','Обойти','Bypass on the'],
- right:['Праворуч','Z prawej','Справа','Right'],left:['Ліворуч','Z lewej','Слева','Left'],
+ setside:['Поворот','Skręt','Поворот','Turn'],
+ right:['→ Вправо','→ W prawo','→ Вправо','→ Right'],left:['← Вліво','← W lewo','← Влево','← Left'],
  hint:['Заміри по борту ближче до перешкоди, із запасом. Згини по 45°.', 'Wymiary po burcie od strony przeszkody, z zapasem. Zagięcia po 45°.', 'Размеры по борту со стороны препятствия, с запасом. Сгибы по 45°.', 'Measure at the obstacle-facing edge, including clearance. Bends are 45° each.'],
  invalid:['Введи додатні розміри.','Wpisz dodatnie wymiary.','Введи положительные размеры.','Enter positive dimensions.'],
  top:['Обхід · вид згори','Obejście · widok z góry','Обход · вид сверху','Bypass · top view'],
@@ -52,8 +52,10 @@ const fields=[['width','bw',200],['shiftInput','bShift',185],['run','bRun',170],
 const labels=fields.map(([name,id,value])=>`<label><span data-b="${name}"></span><input id="${id}" type="number" step="any" inputmode="decimal" value="${value}" min="0.01"></label>`).join('');
 const existing=document.querySelector('section[aria-label]');
 existing.before(Object.assign(document.createElement('label'),{className:'tool-mode',innerHTML:'<span data-b="mode"></span><select id="toolMode"><option value="offset" data-b="offsetMode"></option><option value="bypass" data-b="title"></option></select>'}));
+existing.before(Object.assign(document.createElement('label'),{className:'turn-side',innerHTML:'<span data-b="setside"></span><select id="bs"><option value="-1" data-b="left"></option><option value="1" selected data-b="right"></option></select>'}));
+$('bs').addEventListener('change',()=>window.calc());
 const form=document.createElement('section');form.id='bypassForm';form.hidden=true;
-form.innerHTML=`<div class="grid">${labels}<label><span data-b="setside"></span><select id="bs"><option value="1" data-b="right"></option><option value="-1" data-b="left"></option></select></label>
+form.innerHTML=`<div class="grid">${labels}
  <label class="position-label" style="grid-column:1 / -1"><span></span> <output id="bPct" for="bPosition"></output><input id="bPosition" type="range" min="0" max="100" step="1" value="50"></label></div>
  <small data-b="hint" class="hint"></small>`;
 existing.after(form);

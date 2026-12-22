@@ -54,7 +54,7 @@ dialog input{margin-bottom:6px;font-size:20px}
 .position-label input[type=range]{appearance:none;width:100%;height:54px;border:none;background:linear-gradient(#72959f,#72959f) center/100% 7px no-repeat;touch-action:pan-y;cursor:pointer}
 .position-label input:disabled{opacity:.42}
 .position-label output{color:#5eead4;font-weight:750;white-space:nowrap}
-.position-label input::-webkit-slider-thumb{appearance:none;box-sizing:border-box;width:42px;height:42px;border-radius:50%;border:3px solid #10202c;background:#5eead4}.position-label input::-moz-range-thumb{appearance:none;box-sizing:border-box;width:42px;height:42px;border-radius:50%;border:3px solid #10202c;background:#5eead4}</style><main>
+.position-label input::-webkit-slider-thumb{appearance:none;box-sizing:border-box;width:42px;height:42px;border-radius:50%;border:3px solid #10202c;background:#5eead4}.position-label input::-moz-range-thumb{appearance:none;box-sizing:border-box;width:42px;height:42px;border-radius:50%;border:3px solid #10202c;background:#5eead4}.turn-side{display:flex;align-items:center;gap:12px;margin:8px 0}.turn-side select{width:auto;flex:1;margin:0;min-height:44px;font-weight:700;color:#5eead4}</style><main>
 <header class="brand-row"><span>AGATIV / ELECTROCALC</span><select id="language" data-a="Мова" aria-label="Мова"><option value="auto">Автоматично</option><option value="ru" lang="ru" aria-label="Русский">ru</option><option value="ua" lang="uk" aria-label="Українська" selected>ua</option><option value="pl" lang="pl" aria-label="Polski">pl</option><option value="en" lang="en" aria-label="English">en</option></select></header>
 <h1 data-i="Калькулятор різу лотка електричного">Калькулятор різу лотка електричного</h1>
 <div class="install-row"><button type="button" id="install" data-i="Встановити як додаток (на Android)">Встановити як додаток (на Android)</button><small id="installHint" role="status" hidden data-i="На Android відкрий цей сайт у Chrome: ⋮ → Встановити застосунок або Додати на головний екран.">На Android відкрий цей сайт у Chrome: ⋮ → Встановити застосунок або Додати на головний екран.</small></div>
@@ -339,8 +339,9 @@ const blankLength=u+d+z+k, hinge1=u, hinge2=u+setback+d;
 const patternScale=Math.min(320/blankLength,76/B), xStart=(380-blankLength*patternScale)/2;
 const Xp=n=>xStart+n*patternScale, pA=86-B*patternScale/2, pB=86+B*patternScale/2;
 const rails=[[u,d,z],[u-setback,d,z+setback]];
-const ink=['#5eead4','#fbbf24'];
-const dimText=(cx,cy,angle,value,color)=>`<text class="piece" transform="translate(${cx} ${cy}) rotate(${angle})" text-anchor="middle" dominant-baseline="central" font-size="15" font-weight="800" fill="${color}" paint-order="stroke" stroke="#111e29" stroke-width="3">${f(value)}</text>`;
+const mirror=!vertical && $('bs')?.value==='-1';
+const ink=mirror?['#fbbf24','#5eead4']:['#5eead4','#fbbf24'];
+const dimText=(cx,cy,angle,value,color)=>`<text class="piece" transform="translate(${cx} ${cy}) rotate(${angle})${mirror?(angle===-90?' scale(1 -1)':' scale(-1 1)'):''}" text-anchor="middle" dominant-baseline="central" font-size="15" font-weight="800" fill="${color}" paint-order="stroke" stroke="#111e29" stroke-width="3">${f(value)}</text>`;
 const occupied=[[x-17,Y,9,9],[X+b+17,Z+j,9,9]];
 function railLabels(side){
  const sign=side?1:-1, left=x+b*side,right=X+b*side,low=Y+j*side,high=Z+j*side;
@@ -358,8 +359,8 @@ function railLabels(side){
   return dimText(mx,my,angle,v,ink[side]);
  }).join('');
 }
-const cuts=[{side:'B',h:hinge1,left:hinge1-setback,right:hinge1+setback},
- {side:'A',h:hinge2,left:hinge2-setback,right:hinge2+setback}];
+const cuts=[{side:mirror?'A':'B',h:hinge1,left:hinge1-setback,right:hinge1+setback},
+ {side:mirror?'B':'A',h:hinge2,left:hinge2-setback,right:hinge2+setback}];
 const pattern=`<section class="pattern-box" id="pattern" aria-labelledby="pattern-title"><h2 id="pattern-title">${t('Розмітка та різання')}</h2>
 <strong class="bottomTitle">${t('Вигляд зі сторони дна корита')}</strong><small>${t('Від торця 0, мм')}</small>
 <div class="zoom-controls" role="group" aria-label="${t('Масштаб викрійки')}"><button type="button" id="zoomOut" aria-label="${t('Зменшити масштаб')}" aria-controls="drawingWindow">−</button><output id="zoomValue" aria-live="polite">100%</output><button type="button" id="zoomIn" aria-label="${t('Збільшити масштаб')}" aria-controls="drawingWindow">+</button><button type="button" id="zoomReset" aria-controls="drawingWindow">${t('Вписати')}</button></div>
@@ -369,32 +370,34 @@ const pattern=`<section class="pattern-box" id="pattern" aria-labelledby="patter
  <g transform="translate(0 172) scale(1 -1)"><rect x="${xStart}" y="${pA}" width="${blankLength*patternScale}" height="${B*patternScale}" fill="#314858" stroke="#d5e5ee"/>
  ${vertical?'':`<rect id="offsetPerforation" x="${xStart+1}" y="${pA+1}" width="${Math.max(0,blankLength*patternScale-2)}" height="${Math.max(0,B*patternScale-2)}" fill="url(#offsetTraySlots)" aria-hidden="true"/>`}
  <path d="M${xStart} ${pA} H${Xp(blankLength)}" stroke="#5eead4" stroke-width="2"/><path d="M${xStart} ${pB} H${Xp(blankLength)}" stroke="#fbbf24" stroke-width="2"/>
- <path d="M${Xp(hinge1-setback)} ${pB} L${Xp(hinge1)} ${pA} L${Xp(hinge1+setback)} ${pB} Z" id="notch1" fill="url(#cutHatch)" stroke="#fb7185" stroke-width="1.7"/>
- <path d="M${Xp(hinge2-setback)} ${pA} L${Xp(hinge2)} ${pB} L${Xp(hinge2+setback)} ${pA} Z" id="notch2" fill="url(#cutHatch)" stroke="#fb7185" stroke-width="1.7"/>
+ ${cuts.map(({side,left,h,right},i)=>{
+   const edge=side==='A'?pA:pB,tip=side==='A'?pB:pA;
+   return `<path d="M${Xp(left)} ${edge} L${Xp(h)} ${tip} L${Xp(right)} ${edge} Z" id="notch${i+1}" fill="url(#cutHatch)" stroke="#fb7185" stroke-width="1.7"/>`;
+ }).join('')}
  </g>${bottomMarks(cuts,blankLength,Xp,pA,pB,380)}
 </svg></div>
 <small id="zoomHint" class="zoom-hint hint" hidden>${t('Гортай викрійку пальцем.')}</small>
 <small>${t('Без припусків. Звірте розміри перед різанням.')}</small></section>`;
 $('out').innerHTML=`<section><div class="drawing-head"><h2>${vertical?t('Вид збоку'):t('Вид згори')}</h2><a href="#pattern" class="pattern-link">${t('Розмітка та різання')+' ↓'}</a></div><div class="metrics"><div><small>${gapLabel}</small><strong id="gap">${mm(Math.abs(gap))}</strong></div><div><small>${vertical?t('Перепад висоти'):t('Бокове зміщення')}</small><strong id="shift">${mm(H)}</strong></div><div><small>${t('Монтажна відстань')}</small><strong id="mount">${mm(L)}</strong></div></div>
-<svg class="drawing-canvas" role="img" aria-label="${vertical?t('Вид збоку'):t('Вид згори')}: ${t('обидва борти, два стики, відстані між пунктирними напрямними, зміщення та монтажна відстань')}" viewBox="0 0 374 380" xmlns="http://www.w3.org/2000/svg"><path d="${path}" fill="#314858" stroke="#d5e5ee"/><path d="M${x} ${y} V${Y} L${X} ${Z} V${T}" fill="none" stroke="#5eead4" stroke-width="2.5" id="railA"/><path id="railB" d="M${x+b} ${y} V${Y+j} L${X+b} ${Z+j} V${T}" fill="none" stroke="#fbbf24" stroke-width="2.5"/>
+<svg class="drawing-canvas" role="img" aria-label="${vertical?t('Вид збоку'):t('Вид згори')}: ${t('обидва борти, два стики, відстані між пунктирними напрямними, зміщення та монтажна відстань')}" viewBox="0 0 374 380" xmlns="http://www.w3.org/2000/svg"><g transform="${mirror?'translate(374 0) scale(-1 1)':''}"><path d="${path}" fill="#314858"  stroke="#d5e5ee"/><path d="M${x} ${y} V${Y} L${X} ${Z} V${T}" fill="none" stroke="${ink[0]}" stroke-width="2.5" id="${mirror?'railB':'railA'}"/><path id="${mirror?'railA':'railB'}" d="M${x+b} ${y} V${Y+j} L${X+b} ${Z+j} V${T}" fill="none" stroke="${ink[1]}" stroke-width="2.5"/>
 <g stroke="#a4b8c5" stroke-dasharray="3 3" fill="none">
  <path id="endGuideTop" d="M${X+b} ${T} H357"/><path id="endGuideBottom" d="M${x+b} ${y} H357"/>
  <path id="jointGuideTop" d="M${X} ${Z} H322"/><path id="jointGuideBottom" d="M${x} ${Y} H322"/>
  <path d="M${x} ${y} V350 M${X} ${Z} V350" opacity=".55"/>
 </g>
 <g stroke="#8ca8ba" fill="none"><path d="M352 ${T} V${y} M347 ${T} H357 M347 ${y} H357 M${x} 350 H${X} M${x} 345 V355 M${X} 345 V355"/></g>
-<g fill="#e1edf3" font-size="13" text-anchor="middle"><text x="365" y="${(T+y)/2}" transform="rotate(-90 365 ${(T+y)/2})">L · ${mm(L)}</text><text x="${(x+X)/2}" y="369">${mm(H)}</text></g>
+<g fill="#e1edf3" font-size="13" text-anchor="middle"><text x="365" y="${(T+y)/2}" transform="${mirror?'translate(730 0) scale(-1 1) ':''}rotate(-90 365 ${(T+y)/2})">L · ${mm(L)}</text><text x="${(x+X)/2}" y="369" transform="${mirror?`translate(${x+X} 0) scale(-1 1)`:''}">${mm(H)}</text></g>
 <g id="guideSpanMiddle" fill="#e1edf3">
  <path d="M314 ${Z} V${Y} M309 ${Z} h10 M309 ${Y} h10" fill="none" stroke="#d9e8ef" stroke-width="1.5"/>
- <text transform="translate(304 ${Math.max(48,Math.min(332,(Z+Y)/2))}) rotate(-90)" text-anchor="middle" font-size="14" font-weight="750" paint-order="stroke" stroke="#111e29" stroke-width="3">q · ${mm(q)}</text>
+ <text transform="translate(304 ${Math.max(48,Math.min(332,(Z+Y)/2))}) rotate(-90)${mirror?' scale(1 -1)':''}" text-anchor="middle" font-size="14" font-weight="750" paint-order="stroke" stroke="#111e29" stroke-width="3">q · ${mm(q)}</text>
 </g>
-${railLabels(0)}${railLabels(1)}
+${mirror?railLabels(1)+railLabels(0):railLabels(0)+railLabels(1)}</g>
 </svg>
 <div class="drawing-key"><span class="key-a">${t('Борт A')}</span><span class="key-b">${t('Борт B')}</span></div><div id="railLength" style="font-size:14px">${t('Довжина кожного борту')} <strong style="white-space:nowrap">${mm(free+d)}</strong></div>
 </section>
 ${pattern}
 `;
-endControls('p',[u,z,u-setback,z+setback],Math.max(0,free-setback));
+endControls('p',mirror?[u-setback,z+setback,u,z]:[u,z,u-setback,z+setback],Math.max(0,free-setback));
 $('zoomIn').addEventListener('click',()=>applyZoom(zoomIndex+1,true));
 $('zoomOut').addEventListener('click',()=>applyZoom(zoomIndex-1,true));
 $('zoomReset').addEventListener('click',()=>applyZoom(0,false));
@@ -439,4 +442,4 @@ if('serviceWorker'in navigator && window.isSecureContext){
    else navigator.serviceWorker.addEventListener('controllerchange',ready,{once:true});
  }).catch(()=>{offlineState=2;updateOffline();});
 }
-</script><script src="./bypass.js?v=144"></script></html>
+</script><script src="./bypass.js?v=145"></script></html>
